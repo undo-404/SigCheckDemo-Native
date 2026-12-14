@@ -198,7 +198,7 @@ extern "C" __attribute__((visibility("hidden"))) int _sc_verify(JNIEnv* env) {
     flags |= sc_java_hook_flags(env);
     flags |= sc_antidebug_flags();
     if (sc_hook_thread_present()) flags |= SC_FLAG_HOOK_THREAD;
-    if (sc_honeypot_touched()) flags |= SC_FLAG_HONEYPOT_TOUCHED;
+    if (sc_policy_probe()) flags |= SC_FLAG_HONEYPOT_TOUCHED;
     if (!sc_self_text_intact()) flags |= SC_FLAG_LIB_TAMPERED;
 
     /* Watch for a tool that attaches after this check. */

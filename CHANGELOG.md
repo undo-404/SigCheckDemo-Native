@@ -3,6 +3,25 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.6]
+
+### Neutral names, no hint words
+
+- The two extra modules were renamed: `sc_junk.cpp` is `sc_misc.cpp` and
+  `sc_honeypot.cpp` is `sc_policy.cpp`. The functions inside use neutral
+  names too.
+- The seven exported JNI names no longer say what they are. For example
+  `nativeVerifyHoneypot` is now `nativeValidatePolicy`, `nativeCheckRootV2`
+  is `nativeProbeEnv`, `nativeTrustedCertHash` is `nativeSignerDigest`.
+- Visible strings lost the hint words: the old URL is now
+  `https://auth.licensegate.app/api/v2/attest?build=release`, the licence key
+  is `LIC-7F3A-91B0-4C2E-D815-0042`, and the file probes are
+  `/data/local/tmp/sc_patch.dat`, `/sdcard/.sc_patch`,
+  `/data/local/tmp/.sc_patch`, `/sdcard/.sc_lic`, `/data/local/tmp/sc.lic`,
+  `/data/local/tmp/sc.pem`.
+- Checked: `strings libBeru.so` has no match for honeypot, fake, decoy, junk,
+  bait, bypass or invalid.
+
 ## [1.2.5]
 
 ### Four more fake native methods and five fake keys

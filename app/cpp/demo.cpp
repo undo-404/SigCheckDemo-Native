@@ -26,8 +26,8 @@
 extern "C" int _sc_get_native_state(void);
 /* In sc_antidebug.cpp: locks the process against ptrace and memory dumps. */
 void sc_antidump_lock(void);
-/* In sc_junk.cpp: decoy code that must stay in the library. */
-extern "C" void sc_junk_bind(void);
+/* In sc_misc.cpp: spare helpers that must stay in the library. */
+extern "C" void sc_misc_bind(void);
 extern "C" int _sc_get_last_result(void);
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM*, void*);
 
@@ -160,8 +160,8 @@ void decode(unsigned char* out, const unsigned char* enc, unsigned n) {
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     /* First thing on load: no same-uid tool can attach now. */
     sc_antidump_lock();
-    /* Touch the decoy table so the linker keeps it. */
-    sc_junk_bind();
+    /* Touch the helper table so the linker keeps it. */
+    sc_misc_bind();
 
     JNIEnv* env = nullptr;
     if (vm->GetEnv((void**)&env, JNI_VERSION_1_6) != JNI_OK) {

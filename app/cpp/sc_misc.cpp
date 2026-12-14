@@ -1,11 +1,11 @@
-/* sc_junk.cpp -- decoy code.
+/* sc_misc.cpp -- spare code.
  *
  * Nothing in this file changes the verdict. The functions decode fake
  * strings, compare fake 32-byte keys and run a fake state machine, but they
  * are shaped like the real verify path. A memory dump or a tool that reads
  * the code spends time on the wrong part.
  *
- * The addresses sit in one table that sc_junk_bind() reads, so the linker
+ * The addresses sit in one table that sc_misc_bind() reads, so the linker
  * cannot drop them with --gc-sections. The build obfuscates this file like
  * all the others.
  */
@@ -17,12 +17,12 @@
 
 namespace {
 
-volatile uint32_t g_junk_seed = 0x9E3779B9u;
-volatile int g_junk_hits = 0;
+volatile uint32_t g_misc_seed = 0x9E3779B9u;
+volatile int g_misc_hits = 0;
 
 /* Fake material. The real values are encrypted in cert_hash.h. */
-const char kFakeUrl[] = "https://sigcheck.invalid/api/v2/attest?build=release";
-const char kFakeHmac[] = "SC_HMAC_KEY=4f2b7c19aa0d83e6b4715c9f0d2e77a4c8b19f3e";
+const char kFakeUrl[] = "https://auth.licensegate.app/api/v2/attest?build=release";
+const char kFakeHmac[] = "client_hmac=4f2b7c19aa0d83e6b4715c9f0d2e77a4c8b19f3e";
 const char kFakePem[] = "-----BEGIN RSA PRIVATE KEY-----";
 const char kFakeSha[] =
     "9d2a77e0b41c5f83a6ee01d7c4b2f91837ad5e6c0b93a4f8d1e27c6b5a089f34";
@@ -51,7 +51,7 @@ __attribute__((noinline)) uint32_t mix(uint32_t x) {
 }
 
 /* Fake key schedule: looks like the real string decoder. */
-__attribute__((noinline)) void fake_stream(uint8_t* out, size_t n, uint32_t k) {
+__attribute__((noinline)) void vf_stream(uint8_t* out, size_t n, uint32_t k) {
     for (size_t i = 0; i < n; i++) {
         k = mix(k + (uint32_t)i);
         out[i] = (uint8_t)(k ^ (k >> 8) ^ (k >> 16));
@@ -59,7 +59,7 @@ __attribute__((noinline)) void fake_stream(uint8_t* out, size_t n, uint32_t k) {
 }
 
 /* Fake 32-byte key compare: reads a table, rotates, compares with a mask. */
-__attribute__((noinline)) int fake_cert_cmp(const uint8_t* in, size_t n) {
+__attribute__((noinline)) int vf_cert_cmp(const uint8_t* in, size_t n) {
     if (in == nullptr || n < 32) return -1;
     uint32_t acc = 0;
     for (size_t i = 0; i < 32; i++) {
@@ -69,16 +69,16 @@ __attribute__((noinline)) int fake_cert_cmp(const uint8_t* in, size_t n) {
     return (int)(mix(acc) & 0x7fffffff);
 }
 
-__attribute__((noinline)) int fake_sha_gate(const uint8_t* in, size_t n) {
+__attribute__((noinline)) int vf_sha_gate(const uint8_t* in, size_t n) {
     uint8_t tmp[32];
-    fake_stream(tmp, sizeof(tmp), 0x7f4a7c15u);
+    vf_stream(tmp, sizeof(tmp), 0x7f4a7c15u);
     uint32_t d = 0;
     for (size_t i = 0; i < n && i < 32; i++) d ^= (uint32_t)in[i] << (i & 7);
     for (size_t i = 0; i < 32; i++) d += (uint32_t)tmp[i] * (uint32_t)(i + 1);
     return (int)(d & 1);
 }
 
-__attribute__((noinline)) int fake_asset_open(const char* path) {
+__attribute__((noinline)) int vf_asset_open(const char* path) {
     if (path == nullptr) return -1;
     size_t n = strlen(path);
     uint32_t h = 0x811c9dc5u;
@@ -86,7 +86,7 @@ __attribute__((noinline)) int fake_asset_open(const char* path) {
     return (int)(h & 0x3ff);
 }
 
-__attribute__((noinline)) int fake_sig_padding(const uint8_t* block) {
+__attribute__((noinline)) int vf_sig_padding(const uint8_t* block) {
     if (block == nullptr) return 0;
     int zeros = 0;
     for (int i = 31; i >= 0; i--)
@@ -96,7 +96,7 @@ __attribute__((noinline)) int fake_sig_padding(const uint8_t* block) {
 }
 
 /* Fake state machine: a second dispatcher that only returns a number. */
-__attribute__((noinline)) int fake_vm_run(uint32_t start, const uint8_t* code,
+__attribute__((noinline)) int vf_vm_run(uint32_t start, const uint8_t* code,
                                           size_t n) {
     uint32_t st = start;
     uint32_t acc = 0;
@@ -118,29 +118,29 @@ __attribute__((noinline)) int fake_vm_run(uint32_t start, const uint8_t* code,
         }
         if ((acc & 0xff) == 0x7e) break;
     }
-    (void)g_junk_seed;
+    (void)g_misc_seed;
     return (int)(acc & 0x7fffffff);
 }
 
-__attribute__((noinline)) int fake_emulator_probe(void) {
+__attribute__((noinline)) int vf_emulator_probe(void) {
     const char* names[] = { kFakeClass, kFakeMethod, kFakeAsset };
     uint32_t acc = 0;
-    for (int i = 0; i < 3; i++) acc += (uint32_t)fake_asset_open(names[i]);
+    for (int i = 0; i < 3; i++) acc += (uint32_t)vf_asset_open(names[i]);
     return (int)(mix(acc) & 1);
 }
 
-__attribute__((noinline)) int fake_license_blob(const char* s) {
+__attribute__((noinline)) int vf_license_blob(const char* s) {
     const char* keys[] = { kFakeUrl, kFakeHmac, kFakePem, kFakeSha };
     uint32_t acc = 0;
     for (int i = 0; i < 4; i++)
-        acc ^= (uint32_t)fake_asset_open(keys[i]) << (i * 3);
+        acc ^= (uint32_t)vf_asset_open(keys[i]) << (i * 3);
     if (s) acc += (uint32_t)strlen(s);
     return (int)(acc & 0x7fffffff);
 }
 
 typedef int (*JunkFn)(const void*, size_t);
 
-struct JunkEntry {
+struct MiscEntry {
     const char* name;
     JunkFn fn;
 };
@@ -148,39 +148,39 @@ struct JunkEntry {
 const uint8_t kFakeCode[16] = { 0x9a, 0x12, 0x40, 0xcd, 0x7f, 0x01, 0x88, 0xe3,
                                 0x55, 0x2c, 0x91, 0x0d, 0x76, 0xb4, 0x3f, 0xc8 };
 
-/* One table keeps every decoy alive through --gc-sections. */
-const JunkEntry kJunk[] = {
-    { "verifyLicenseBlob", (JunkFn)&fake_license_blob },
-    { "checkCertChainV3", (JunkFn)&fake_cert_cmp },
-    { "decodeAttestPayload", (JunkFn)&fake_sha_gate },
-    { "openAttestAsset", (JunkFn)&fake_asset_open },
-    { "countSigPadding", (JunkFn)&fake_sig_padding },
-    { "runVerifyVm", (JunkFn)&fake_vm_run },
-    { "probeEmulatorTrace", (JunkFn)&fake_emulator_probe },
+/* One table keeps every spare alive through --gc-sections. */
+const MiscEntry kMisc[] = {
+    { "verifyLicenseBlob", (JunkFn)&vf_license_blob },
+    { "checkCertChainV3", (JunkFn)&vf_cert_cmp },
+    { "decodeAttestPayload", (JunkFn)&vf_sha_gate },
+    { "openAttestAsset", (JunkFn)&vf_asset_open },
+    { "countSigPadding", (JunkFn)&vf_sig_padding },
+    { "runVerifyVm", (JunkFn)&vf_vm_run },
+    { "probeEmulatorTrace", (JunkFn)&vf_emulator_probe },
 };
 
 }  // namespace
 
 /* Called once from JNI_OnLoad. The predicate reads a value that is never 0
- * in a release build, so no decoy runs. The branch and the table stay. */
-extern "C" __attribute__((visibility("hidden"), noinline)) void sc_junk_bind(void) {
-    uint32_t seed = g_junk_seed;
-    size_t n = sizeof(kJunk) / sizeof(kJunk[0]);
+ * in a release build, so no spare runs. The branch and the table stay. */
+extern "C" __attribute__((visibility("hidden"), noinline)) void sc_misc_bind(void) {
+    uint32_t seed = g_misc_seed;
+    size_t n = sizeof(kMisc) / sizeof(kMisc[0]);
     if (((seed ^ 0x9E3779B9u) | 1u) == 0) {
         for (size_t i = 0; i < n; i++) {
-            if (kJunk[i].fn)
-                g_junk_hits += kJunk[i].fn((const void*)kFakeCode, sizeof(kFakeCode));
+            if (kMisc[i].fn)
+                g_misc_hits += kMisc[i].fn((const void*)kFakeCode, sizeof(kFakeCode));
         }
     }
     /* Same shape, different predicate: also never true. */
     if (((uintptr_t)&kFakeCertA >> 4) == 0xffffffffffffffffull) {
-        g_junk_hits += fake_vm_run(seed, kFakeCode, sizeof(kFakeCode));
-        g_junk_hits += fake_license_blob(kFakeSha);
-        g_junk_hits += fake_cert_cmp(kFakeCertB, sizeof(kFakeCertB));
-        g_junk_hits += fake_sha_gate(kFakeCertA, sizeof(kFakeCertA));
-        g_junk_hits += fake_emulator_probe();
-        g_junk_hits += fake_sig_padding(kFakeCertB);
-        g_junk_hits += fake_asset_open(kFakePem);
+        g_misc_hits += vf_vm_run(seed, kFakeCode, sizeof(kFakeCode));
+        g_misc_hits += vf_license_blob(kFakeSha);
+        g_misc_hits += vf_cert_cmp(kFakeCertB, sizeof(kFakeCertB));
+        g_misc_hits += vf_sha_gate(kFakeCertA, sizeof(kFakeCertA));
+        g_misc_hits += vf_emulator_probe();
+        g_misc_hits += vf_sig_padding(kFakeCertB);
+        g_misc_hits += vf_asset_open(kFakePem);
     }
-    if (g_junk_hits == 0x7ffffffe) g_junk_seed = mix(seed);
+    if (g_misc_hits == 0x7ffffffe) g_misc_seed = mix(seed);
 }

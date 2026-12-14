@@ -1,18 +1,18 @@
-/* Linker version script: hide every symbol except JNI_OnLoad.
+/* Linker version script: hide every symbol except the JNI entries below.
  * The Java methods are bound by RegisterNatives inside JNI_OnLoad, so no
  * Java_* or _sc_* name has to stay visible.
  */
 SC_1.0 {
     global:
         JNI_OnLoad;
-        /* The honeypot is exported on purpose. See sc_honeypot.cpp. */
-        Java_com_example_sigcheckdemo_MainActivity_nativeVerifyHoneypot;
-        Java_com_example_sigcheckdemo_MainActivity_nativeCheckLicense;
-        Java_com_example_sigcheckdemo_MainActivity_nativeTrustedCertHash;
-        Java_com_example_sigcheckdemo_MainActivity_nativeGetBuildToken;
-        Java_com_example_sigcheckdemo_MainActivity_nativeVerifyOffline;
-        Java_com_example_sigcheckdemo_MainActivity_nativeLoadLicenseFile;
-        Java_com_example_sigcheckdemo_MainActivity_nativeCheckRootV2;
+        /* Kept visible for the policy helpers in sc_policy.cpp. */
+        Java_com_example_sigcheckdemo_MainActivity_nativeValidatePolicy;
+        Java_com_example_sigcheckdemo_MainActivity_nativeReadLicenseState;
+        Java_com_example_sigcheckdemo_MainActivity_nativeSignerDigest;
+        Java_com_example_sigcheckdemo_MainActivity_nativeSessionToken;
+        Java_com_example_sigcheckdemo_MainActivity_nativeCheckCache;
+        Java_com_example_sigcheckdemo_MainActivity_nativeOpenProfile;
+        Java_com_example_sigcheckdemo_MainActivity_nativeProbeEnv;
     local:
         *;
 };

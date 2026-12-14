@@ -196,9 +196,11 @@ for entry in aarch64-linux-android24:arm64-v8a \
     cp "build/ir/merged_$ABI.bc" "build/ir/obf_$ABI.bc"
   fi
 
-  # c. Bitcode to the shared library, hardened and stripped.
+  # c. Bitcode to the shared library, hardened and stripped. -llog goes last:
+  #    the crash report calls __android_log_print, and without it the loader
+  #    stops with "cannot locate symbol __android_log_print".
   "$TOOLCHAIN/clang++" --target="$TRIPLE" -std=c++17 "${LDFLAGS[@]}" \
-    -o "build/lib/$ABI/lib$LIBNAME.so" "build/ir/obf_$ABI.bc"
+    -o "build/lib/$ABI/lib$LIBNAME.so" "build/ir/obf_$ABI.bc" -llog
 done
 
 # 3. Java classes and dex.

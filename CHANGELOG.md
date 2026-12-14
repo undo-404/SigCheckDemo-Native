@@ -3,6 +3,15 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.6]
+
+### Fix the load failure on the phone
+
+- The crash report calls `__android_log_print`, but the library was not linked
+  to `liblog.so`. On the phone the loader stopped with `cannot locate symbol
+  "__android_log_print"` and the app closed at start. The library now links
+  `liblog` (`-llog` in `build.sh`, `log` in `CMakeLists.txt`).
+
 ## [1.1.5]
 
 ### Split code, live watch and crash line

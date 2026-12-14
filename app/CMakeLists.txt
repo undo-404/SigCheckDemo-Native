@@ -21,6 +21,8 @@ add_library(Beru SHARED
         cpp/sc_antidebug.cpp
         cpp/sc_crash.cpp)
 
+# log: the crash report calls __android_log_print.
+target_link_libraries(Beru PRIVATE log)
 target_include_directories(Beru PRIVATE cpp)
 target_compile_options(Beru PRIVATE -O2 -g0 -fvisibility=hidden -fvisibility-inlines-hidden
         -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections

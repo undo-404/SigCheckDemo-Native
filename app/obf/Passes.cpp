@@ -188,6 +188,15 @@ struct CffPass : PassInfoMixin<CffPass> {
                     isa<IndirectBrInst>(I) || isa<ResumeInst>(I))
                     return PreservedAnalyses::all();
         }
+        /* A one-block function has no branch to flatten, so split the body
+         * away from the entry first. It then runs as a two-state machine with
+         * a real dispatcher, like the larger functions. */
+        if (count == 1) {
+            Instruction* only = F.getEntryBlock().getTerminator();
+            if (only == nullptr) return PreservedAnalyses::all();
+            F.getEntryBlock().splitBasicBlock(only);
+            count = 2;
+        }
         if (count < 2 || count > 600) return PreservedAnalyses::all();
 
         Module& M = *F.getParent();

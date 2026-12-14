@@ -3,6 +3,16 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0]
+
+### Control-flow flattening on every function
+
+- Single-block functions were skipped, because they have no branch to
+  flatten. The pass now splits the body away from the entry first, so these
+  functions also run through a dispatcher with an encrypted state.
+- Result for `libBeru.so` (arm64): 67 `switch` dispatchers in the linked
+  bitcode, and every function with a body has one. `opt -verify-each` passes.
+
 ## [1.1.9]
 
 ### No crash: Verified or Failed

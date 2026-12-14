@@ -10,9 +10,12 @@
  * Java_com_example_sigcheckdemo_MainActivity_* name for a hook tool to find.
  */
 #include <jni.h>
+#include <pthread.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "SignatureChecker.h"
 #include "text_table.h"
@@ -94,8 +97,23 @@ jstring do_log(JNIEnv* env, jclass) {
     return env->NewStringUTF(line);
 }
 
+/* The failure reaction lives here, not in Java: a patched Java file cannot
+ * keep the app alive. The word shows first, the process dies 600 ms later. */
+void* fail_worker(void*) {
+    usleep(600 * 1000);
+    raise(SIGABRT);
+    _exit(1);
+    return nullptr;
+}
+
+void do_fail_guard(JNIEnv*, jclass) {
+    if (g_result == SC_VERIFY_VERIFIED) return;
+    pthread_t t;
+    if (pthread_create(&t, nullptr, fail_worker, nullptr) == 0) pthread_detach(t);
+}
+
 jstring do_tag(JNIEnv* env, jclass) { return make(env, TXT_TAG); }
-jstring do_crash(JNIEnv* env, jclass) { return make(env, TXT_CRASH); }
+
 
 /* Function pointers are taken here, not at the call site, so the calls from
  * JNI_OnLoad are indirect. */
@@ -105,7 +123,7 @@ const JNINativeMethod kMethods[] = {
     { const_cast<char*>("nativeWord"),   const_cast<char*>("()Ljava/lang/String;"), (void*)&do_word },
     { const_cast<char*>("nativeLog"),    const_cast<char*>("()Ljava/lang/String;"), (void*)&do_log  },
     { const_cast<char*>("nativeTag"),    const_cast<char*>("()Ljava/lang/String;"), (void*)&do_tag  },
-    { const_cast<char*>("nativeCrash"),  const_cast<char*>("()Ljava/lang/String;"), (void*)&do_crash },
+    { const_cast<char*>("nativeFailGuard"), const_cast<char*>("()V"), (void*)&do_fail_guard },
 };
 
 }  // namespace

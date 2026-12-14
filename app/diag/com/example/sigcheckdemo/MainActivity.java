@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
     private static native String nativeWord();
     private static native String nativeLog();
     private static native String nativeTag();
-    private static native String nativeCrash();
+    private static native void nativeFailGuard();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

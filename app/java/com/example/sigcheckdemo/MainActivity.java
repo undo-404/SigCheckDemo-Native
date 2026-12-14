@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
     private static native String nativeWord();
     private static native String nativeLog();
     private static native String nativeTag();
-    private static native String nativeCrash();
+    private static native void nativeFailGuard();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         output.setGravity(Gravity.CENTER);
         setContentView(output);
 
-        int result = nativeVerify();
+        nativeVerify();
 
         output.setTextColor(nativeColor());
         output.setText(nativeWord());
@@ -45,14 +45,8 @@ public class MainActivity extends Activity {
         /* Full report goes to logcat only, never to the screen. */
         Log.i(nativeTag(), nativeLog());
 
-        if (result != 1) {
-            /* Let the word show for a moment, then crash the app. */
-            output.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    throw new SecurityException(nativeCrash());
-                }
-            }, 600);
-        }
+        /* On a bad result the native library kills the process 600 ms from
+         * now. Java makes no decision, so editing this file changes nothing. */
+        nativeFailGuard();
     }
 }

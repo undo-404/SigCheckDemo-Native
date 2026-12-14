@@ -3,6 +3,15 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.3]
+
+### Fixed
+
+- A patched `MainActivity.java` could remove the Java `if (result != 1)` test and
+  keep the app alive after a failed check. Java now makes no decision:
+  `nativeFailGuard()` starts a 600 ms timer in the library, then the process
+  aborts. The diagnostic build does not call it, so it can still show the report.
+
 ## [1.1.2]
 
 ### Added

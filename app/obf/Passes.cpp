@@ -6,8 +6,10 @@
 //   bcf  -- Bogus control flow: a block is split and a dead branch on an
 //           opaque predicate is added. The predicate is always true, but the
 //           optimizer cannot fold it because it reads a mutable global.
-//   cff  -- Control-flow flattening: a state variable and a switch dispatcher
-//           drive the original blocks.
+//   cff  -- Control-flow flattening with an encrypted state: a state variable
+//           and a switch dispatcher drive the original blocks. The state is
+//           stored as (block id XOR a per-call key), so the value in memory
+//           never matches a case label, and the key changes on every call.
 //
 // Build:
 //   g++ -fPIC -shared -fno-rtti -std=c++17 -I<llvm>/include -D_GNU_SOURCE \
@@ -219,7 +221,24 @@ struct CffPass : PassInfoMixin<CffPass> {
 
         // State slot at the top of the entry block.
         IRBuilder<> Btop(&*entry.getFirstInsertionPt());
+
+        // Control-flow encryption: the state is written as (id XOR key).
+        // The key comes from a mutable global, so the optimizer cannot fold
+        // it. It is mixed again after every call, so each run differs.
+        GlobalVariable* keyG = obfGlobal(M, "__sc_cfe_key", 0x6a09e667f3bcc909ULL);
+        Value* kraw = Btop.CreateLoad(Btop.getInt64Ty(), keyG, true);
+        Value* kmix = Btop.CreateXor(kraw, Btop.CreateLShr(kraw, Btop.getInt64(17)));
+        AllocaInst* key = Btop.CreateAlloca(Type::getInt32Ty(C), nullptr, "obf.key");
+        Btop.CreateStore(Btop.CreateTrunc(kmix, Type::getInt32Ty(C)), key);
+        Btop.CreateStore(Btop.CreateAdd(kraw, Btop.getInt64(0x9e3779b97f4a7c15ULL)), keyG);
+
         AllocaInst* state = Btop.CreateAlloca(Type::getInt32Ty(C), nullptr, "obf.state");
+
+        // Store a sealed block id.
+        auto sealed = [&](IRBuilder<>& B, int id) {
+            Value* k = B.CreateLoad(B.getInt32Ty(), key, true);
+            return B.CreateXor(B.getInt32(id), k, "obf.sealed");
+        };
 
         // Dispatcher.
         BasicBlock* dispatch = BasicBlock::Create(C, "obf.dispatch", &F,
@@ -237,14 +256,14 @@ struct CffPass : PassInfoMixin<CffPass> {
                 if (br->isUnconditional()) {
                     int s = indexOf(br->getSuccessor(0));
                     if (s < 0) continue;
-                    B.CreateStore(B.getInt32(idOf[s]), state);
+                    B.CreateStore(sealed(B, idOf[s]), state);
                 } else {
                     int t = indexOf(br->getSuccessor(0));
                     int f = indexOf(br->getSuccessor(1));
                     if (t < 0 || f < 0) continue;
                     Value* next = B.CreateSelect(br->getCondition(),
-                                                 B.getInt32(idOf[t]),
-                                                 B.getInt32(idOf[f]), "obf.next");
+                                                 sealed(B, idOf[t]),
+                                                 sealed(B, idOf[f]), "obf.next");
                     B.CreateStore(next, state);
                 }
                 B.CreateBr(dispatch);
@@ -254,13 +273,13 @@ struct CffPass : PassInfoMixin<CffPass> {
                 IRBuilder<> B(term);
                 int def = indexOf(sw->getDefaultDest());
                 if (def < 0) continue;
-                Value* next = B.getInt32(idOf[def]);
+                Value* next = sealed(B, idOf[def]);
                 bool ok = true;
                 for (auto& c : sw->cases()) {
                     int s = indexOf(c.getCaseSuccessor());
                     if (s < 0) { ok = false; break; }
                     Value* eq = B.CreateICmpEQ(sw->getCondition(), c.getCaseValue());
-                    next = B.CreateSelect(eq, B.getInt32(idOf[s]), next, "obf.sw");
+                    next = B.CreateSelect(eq, sealed(B, idOf[s]), next, "obf.sw");
                 }
                 if (!ok) continue;
                 B.CreateStore(next, state);
@@ -274,14 +293,16 @@ struct CffPass : PassInfoMixin<CffPass> {
         int first = indexOf(entryBr->getSuccessor(0));
         if (first < 0) return PreservedAnalyses::all();
         IRBuilder<> Be(entryTerm);
-        Be.CreateStore(Be.getInt32(idOf[first]), state);
+        Be.CreateStore(sealed(Be, idOf[first]), state);
         Be.CreateBr(dispatch);
         entryTerm->eraseFromParent();
 
-        // Dispatcher: one switch on the state.
+        // Dispatcher: unseal the state, then switch on it.
         IRBuilder<> Bd(dispatch);
         Value* cur = Bd.CreateLoad(Bd.getInt32Ty(), state, "obf.cur");
-        SwitchInst* sw = Bd.CreateSwitch(cur, dispatch, (unsigned)flat.size());
+        Value* kd = Bd.CreateLoad(Bd.getInt32Ty(), key, true);
+        Value* plain = Bd.CreateXor(cur, kd, "obf.plain");
+        SwitchInst* sw = Bd.CreateSwitch(plain, dispatch, (unsigned)flat.size());
         for (size_t i = 0; i < flat.size(); i++)
             sw->addCase(Bd.getInt32(idOf[i]), flat[i]);
 

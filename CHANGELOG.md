@@ -3,6 +3,23 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.2]
+
+### Added
+
+- Control-flow encryption in the `cff` pass. The dispatcher state is stored as
+  `block id XOR key`; the key comes from a mutable global and changes on every
+  call, so no value in memory matches a case label.
+- Native text for the whole screen (a dex2c style move): the byte table and the
+  decoder now live in `libBeru.so`. Java calls `nativeWord`, `nativeColor`,
+  `nativeLog`, `nativeTag` and `nativeCrash`. The dex holds no text at all.
+
+### Changed
+
+- The build writes `build/text_table.h` with a random key per build. The table
+  is read through volatile pointers, so the optimizer cannot fold the words
+  back into the library.
+
 ## [1.1.1]
 
 ### Fixed

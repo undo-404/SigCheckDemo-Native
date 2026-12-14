@@ -60,7 +60,7 @@ the screen stays clean:
 The installed app is easy to identify:
 
 - launcher name **SigCheck Demo**, cyan shield icon
-- package `com.example.sigcheckdemo`, version `1.1.0`
+- package `com.example.sigcheckdemo`, version `1.1.2`
 - the screen title is **SigCheck Demo**, with one word in the middle and no button
 
 If you see another title or a different package in Settings → Apps, the file
@@ -209,6 +209,11 @@ screen shows `TAMPERED`, and the app crashes. Logcat shows
 `CERTIFICATE_MISMATCH` and `NATIVE_SIG_FAIL`.
 
 ## dex2c variant
+
+Since 1.1.2 the shipped APK already has no app logic and no text in the dex:
+`libBeru.so` builds the word, the colour, the log line and the crash message,
+and Java only calls those methods. The full dex2c step below is optional; it
+compiles the Java methods themselves to native code.
 
 The `apk/` folder ships only the plain build. To make a dex2c copy yourself,
 run the steps below; they move the Java methods of `MainActivity` and

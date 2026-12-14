@@ -1,0 +1,24 @@
+# Build output
+app/build/
+*.o
+*.so
+*.apk.idsig
+
+# Android Studio
+local.properties
+.gradle/
+.idea/
+*.iml
+app/.cxx/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Chat upload area, not part of the source tree
+files/

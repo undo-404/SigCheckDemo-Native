@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#111b2e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <text x="40" y="56" fill="#e2e8f0" font-size="26" font-weight="700">Verification flow</text>
+  <text x="40" y="82" fill="#7c8aa0" font-size="14">SignatureChecker · APK identity check inside the app process</text>
+
+  <!-- Java layer -->
+  <rect x="40" y="112" width="250" height="118" rx="10" fill="#16233a" stroke="#2b3d5c"/>
+  <text x="60" y="140" fill="#22d3ee" font-size="13" font-weight="700">JAVA LAYER</text>
+  <text x="60" y="166" fill="#cbd5e1" font-size="13">PackageManager signatures</text>
+  <text x="60" y="188" fill="#cbd5e1" font-size="13">APK path from ApplicationInfo</text>
+  <text x="60" y="210" fill="#7c8aa0" font-size="12">env passed to _sc_verify()</text>
+
+  <!-- Native layer -->
+  <rect x="340" y="112" width="330" height="118" rx="10" fill="#16233a" stroke="#2b3d5c"/>
+  <text x="360" y="140" fill="#22d3ee" font-size="13" font-weight="700">NATIVE PARSER · libBeru.so</text>
+  <text x="360" y="166" fill="#cbd5e1" font-size="13">EOCD → central directory offset</text>
+  <text x="360" y="188" fill="#cbd5e1" font-size="13">APK Signing Block · v2 / v3 / v3.1</text>
+  <text x="360" y="210" fill="#cbd5e1" font-size="13">own SHA-256 · constant-time compare</text>
+
+  <!-- Result -->
+  <rect x="720" y="112" width="200" height="118" rx="10" fill="#16233a" stroke="#2b3d5c"/>
+  <text x="740" y="140" fill="#22d3ee" font-size="13" font-weight="700">RESULT</text>
+  <text x="740" y="166" fill="#cbd5e1" font-size="13">1 VERIFIED</text>
+  <text x="740" y="188" fill="#cbd5e1" font-size="13">2 SUSPICIOUS</text>
+  <text x="740" y="210" fill="#cbd5e1" font-size="13">3 TAMPERED</text>
+
+  <line x1="290" y1="171" x2="332" y2="171" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="670" y1="171" x2="712" y2="171" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Cross check -->
+  <rect x="40" y="266" width="250" height="104" rx="10" fill="#16233a" stroke="#2b3d5c"/>
+  <text x="60" y="294" fill="#22d3ee" font-size="13" font-weight="700">CROSS-CHECK</text>
+  <text x="60" y="320" fill="#cbd5e1" font-size="13">Java digest == native digest</text>
+  <text x="60" y="342" fill="#cbd5e1" font-size="13">APK dev / inode / size snapshot</text>
+
+  <!-- Anti tamper -->
+  <rect x="340" y="266" width="330" height="104" rx="10" fill="#16233a" stroke="#2b3d5c"/>
+  <text x="360" y="294" fill="#22d3ee" font-size="13" font-weight="700">ANTI-TAMPER</text>
+  <text x="360" y="320" fill="#cbd5e1" font-size="13">/proc/self/maps, TracerPid, hook threads</text>
+  <text x="360" y="342" fill="#cbd5e1" font-size="13">libc via dlsym · canary · watchdog</text>
+
+  <!-- Build -->
+  <rect x="720" y="266" width="200" height="104" rx="10" fill="#16233a" stroke="#2b3d5c"/>
+  <text x="740" y="294" fill="#22d3ee" font-size="13" font-weight="700">BUILD TIME</text>
+  <text x="740" y="320" fill="#cbd5e1" font-size="13">masked cert hash</text>
+  <text x="740" y="342" fill="#cbd5e1" font-size="13">ChaCha20 string table</text>
+
+  <line x1="290" y1="318" x2="332" y2="318" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="670" y1="318" x2="712" y2="318" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <text x="40" y="430" fill="#94a3b8" font-size="13">Everything above runs without a single plain-text path, class name or certificate hash in the binary.</text>
+  <rect x="40" y="450" width="880" height="2" fill="url(#accent)" opacity="0.35"/>
+  <text x="40" y="486" fill="#64748b" font-size="12">Diagram, not a screenshot.  github.com/undo-404/SignatureChecker</text>
+</svg>

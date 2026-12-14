@@ -1,0 +1,99 @@
+# Changelog
+
+All notable changes to this project are listed here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [1.1.0]
+
+### Added
+
+- `app/obf/Passes.cpp`, a small LLVM 17 pass plugin with three obfuscation
+  passes for the native library:
+  - `cff` — control-flow flattening with a state variable and a switch
+    dispatcher (32 functions, about 3.7k state writes in the arm64 build).
+  - `bcf` — bogus control flow: a block is split and a dead branch is added on
+    an opaque predicate that compares two internal globals. The optimizer
+    cannot fold it.
+  - `mba` — mixed boolean-arithmetic for `add`, `sub` and `xor`.
+- `build.sh` now runs a two-stage build: `-O2` bitcode, `llvm-link`, `opt` with
+  the plugin (`reg2mem,mba,cff,bcf`, `-verify-each`), then `-O0` codegen. The
+  low codegen level is on purpose: `-O2` would fold the flattening and the
+  bogus blocks away.
+- Native strings were already encrypted in four layers; this is the string
+  encryption layer for the library.
+
+### Changed
+
+- `libBeru.so` arm64 grew from 78 KB to 172 KB. The APK is 189 KB.
+
+## [1.0.3]
+
+### Changed
+
+- No readable text is left in `classes.dex`. Every word (the result words, the
+  log tag, the log format and the crash message) is stored as a byte table and
+  decoded at run time in `MainActivity`. The 28 flag names were removed from
+  Java; the log now prints `r=<result> f=0x<flags> n=<native read>`.
+- The Java methods are bound in `JNI_OnLoad` with `RegisterNatives`. The library
+  now exports one symbol only, `JNI_OnLoad` (`cpp/exports.map`).
+
+### Added
+
+- Stack protection (`-fstack-protector-strong`), Full RELRO (`-z relro -z now`),
+  non-exec stack, `-fno-plt`, `-g0` and `--build-id=none` for all three ABIs.
+
+## [1.0.2]
+
+### Changed
+
+- The demo screen has one text view and no button. The check runs when the app
+  opens and the screen shows only the result word: `VERIFIED`, `SUSPICIOUS`,
+  `TAMPERED` or `UNKNOWN`.
+- A result other than `VERIFIED` crashes the app about 0.6 s after the word
+  shows.
+- The full report (flags and `native APK read`) now goes to logcat under the
+  `SigCheckDemo` tag and is not shown on the screen.
+
+## [1.0.1]
+
+### Fixed
+
+- False `MEMFD_EXEC_MAPPING` on Android 10+ phones. The ART runtime keeps JIT
+  code in `memfd:jit-cache` and dalvik mappings, so those names are now skipped.
+- False `CLASSLOADER_SPOOF` on Android 12+. The `PackageInfo.CREATOR` class
+  reports a non-null `ClassLoader` there, so that test was removed.
+- False `NATIVE_SIG_FAIL` when the installed APK could not be read. The flag is
+  now set only when the signing block was read and its hash differs.
+
+### Added
+
+- A `native APK read` line on the demo screen (ok / failed / no v2/v3 block /
+  no path), so a failed native read is visible.
+
+## [1.0.0] — 2026-12-13
+
+### Added
+- Native APK Signing Block parser for v2, v3 and v3.1 signers.
+- In-library SHA-256 and constant-time certificate comparison.
+- Java and native certificate cross-check.
+- APK identity snapshot (device, inode, size) after the first verify.
+- 29 detection flags, from `CERTIFICATE_MISMATCH` to `HOOK_THREAD`.
+- Hidden libc symbols resolved with `dlsym`; no PLT entries to hook.
+- Four-layer string table (rotate, XOR, nibble swap, ChaCha20) with
+  `gen_strings.py` to regenerate it.
+- Masked certificate hash, written per build with a random key and a ChaCha20
+  keystream.
+- `build.sh` that builds and signs the demo APK without Gradle.
+- `SigCheckDemo` app, a dex2c build of it, and this documentation.
+- App icon, `versionCode 1`, `versionName 1.0.0` and an activity label, so the
+  installed app is easy to tell apart from other test builds.
+
+### Fixed
+- The class loader check called `ClassLoader.getName()`, a hidden API that
+  Android blocks for targetSdk 30+. It now uses the public
+  `Class.getClassLoader()` and a null test, so no hidden API denial is logged.
+
+### Known limits
+- Not tested on a physical device or emulator.
+- Protection is obfuscation; the check can still be patched by a skilled reverse
+  engineer.

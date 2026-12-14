@@ -1,0 +1,10 @@
+/* Linker version script: hide every symbol except JNI_OnLoad.
+ * The Java methods are bound by RegisterNatives inside JNI_OnLoad, so no
+ * Java_* or _sc_* name has to stay visible.
+ */
+SC_1.0 {
+    global:
+        JNI_OnLoad;
+    local:
+        *;
+};

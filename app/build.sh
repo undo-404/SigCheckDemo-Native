@@ -16,6 +16,7 @@ LIBNAME=Beru
 BT="$SDK/build-tools/34.0.0"
 PLATFORM="$SDK/platforms/android-34/android.jar"
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+SYSROOT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib"
 
 OUTDIR="${OUTDIR:-$HERE/../apk}"
 APK_NAME="${APK_NAME:-SigCheckDemo.apk}"
@@ -158,10 +159,10 @@ CFLAGS=(-O2 -fPIC -g0 -std=c++17 -fvisibility=hidden -fvisibility-inlines-hidden
         -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections
         -fstack-protector-strong -fno-plt
         -DSC_EXPECTED_CERT_H='"cert_hash.h"' -Ibuild -Icpp)
-# -static-libstdc++ puts the C++ runtime inside lib$LIBNAME.so. Without it the
-# library needs libc++_shared.so at run time, and the app crashes when that
-# file is missing.
-LDFLAGS=(-shared -fPIC -O0 -s -g0 -static-libstdc++
+# The C++ runtime is the shared libc++_shared.so from the NDK. It is copied
+# into every ABI folder below, so the file ships inside the APK. Without that
+# copy the loader stops with "cannot locate symbol" at start.
+LDFLAGS=(-shared -fPIC -O0 -s -g0
          -Wl,--gc-sections -Wl,--exclude-libs,ALL
          -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -Wl,-z,separate-code
          -Wl,--build-id=none -Wl,-s -Wl,--version-script=cpp/exports.map)
@@ -173,6 +174,11 @@ for entry in aarch64-linux-android24:arm64-v8a \
              x86_64-linux-android24:x86_64; do
   TRIPLE="${entry%%:*}"
   ABI="${entry##*:}"
+  case "$ABI" in
+    arm64-v8a)   SYSROOT_TRIPLE=aarch64-linux-android ;;
+    armeabi-v7a) SYSROOT_TRIPLE=arm-linux-androideabi ;;
+    *)           SYSROOT_TRIPLE=x86_64-linux-android ;;
+  esac
   echo "building lib for $ABI"
 
   # a. C++ to LLVM bitcode. The library is split into small .cpp files;
@@ -201,6 +207,10 @@ for entry in aarch64-linux-android24:arm64-v8a \
   #    stops with "cannot locate symbol __android_log_print".
   "$TOOLCHAIN/clang++" --target="$TRIPLE" -std=c++17 "${LDFLAGS[@]}" \
     -o "build/lib/$ABI/lib$LIBNAME.so" "build/ir/obf_$ABI.bc" -llog
+
+  # d. Ship the shared C++ runtime next to our library, one copy per ABI.
+  cp "$SYSROOT/$SYSROOT_TRIPLE/libc++_shared.so" "build/lib/$ABI/"
+  "$TOOLCHAIN/llvm-strip" --strip-unneeded "build/lib/$ABI/libc++_shared.so"
 done
 
 # 3. Java classes and dex.

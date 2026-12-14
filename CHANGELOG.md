@@ -3,6 +3,16 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.7]
+
+### Use libc++_shared.so
+
+- The C++ runtime is no longer copied into `libBeru.so`. The build now uses
+  the shared `libc++_shared.so` from the NDK (`-static-libstdc++` is gone).
+- A stripped copy of `libc++_shared.so` goes into `lib/<abi>/` for arm64-v8a,
+  armeabi-v7a and x86_64, so the file ships inside the APK. Without it the
+  app stops at start with `cannot locate symbol`.
+
 ## [1.1.6]
 
 ### Fix the load failure on the phone

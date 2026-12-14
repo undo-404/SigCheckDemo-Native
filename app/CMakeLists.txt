@@ -29,6 +29,8 @@ target_compile_options(Beru PRIVATE -O2 -g0 -fvisibility=hidden -fvisibility-inl
         -fstack-protector-strong -fno-plt)
 target_compile_definitions(Beru PRIVATE
         SC_EXPECTED_CERT_SHA256_HEX="${SC_CERT_SHA256}")
-target_link_options(Beru PRIVATE -static-libstdc++ -Wl,--gc-sections -Wl,--exclude-libs,ALL
+# The C++ runtime is the shared libc++_shared.so. Copy it from the NDK sysroot
+# into jniLibs for every ABI, or the app fails at start.
+target_link_options(Beru PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL
         -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -Wl,--build-id=none -Wl,-s
         -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cpp/exports.map)

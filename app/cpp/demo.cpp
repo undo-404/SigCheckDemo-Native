@@ -11,6 +11,7 @@
  * symbol only: JNI_OnLoad.
  */
 #include <jni.h>
+#include <android/log.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdint.h>
@@ -119,34 +120,86 @@ void do_fail_guard(JNIEnv*, jclass) {
 
 jstring do_tag(JNIEnv* env, jclass) { return make(env, TXT_TAG); }
 
-/* Method names, stored as byte values XOR 0x5A. Decoded into a stack buffer
- * just before RegisterNatives, so the library holds no readable name. */
-const unsigned char E_VERIFY[]  = {52,59,46,51,44,63,12,63,40,51,60,35};
-const unsigned char E_RET_INT[] = {114,115,19};
-const unsigned char E_COLOR[]   = {52,59,46,51,44,63,25,53,54,53,40};
-const unsigned char E_WORD[]    = {52,59,46,51,44,63,13,53,40,62};
-const unsigned char E_RET_STR[] = {114,115,22,48,59,44,59,117,54,59,52,61,117,9,46,40,51,52,61,97};
-const unsigned char E_LOG[]     = {52,59,46,51,44,63,22,53,61};
-const unsigned char E_TAG[]     = {52,59,46,51,44,63,14,59,61};
-const unsigned char E_GUARD[]   = {52,59,46,51,44,63,28,59,51,54,29,47,59,40,62};
-const unsigned char E_RET_VOID[]= {114,115,12};
 
-const unsigned char* const kEnc[] = {
-    E_VERIFY, E_RET_INT, E_COLOR, E_WORD, E_RET_STR, E_LOG, E_TAG, E_GUARD, E_RET_VOID
-};
-const unsigned char kEncLen[] = {12, 3, 11, 10, 20, 9, 9, 15, 3};
+/* The screen is built here too, so the dex holds no UI code, no string and
+ * no result logic: this is the dex2c part. Java only calls nativeMain(). */
+void do_main(JNIEnv* env, jobject self) {
+    if (env == nullptr || self == nullptr) return;
+
+    jclass tvCls  = env->FindClass("android/widget/TextView");
+    jclass tfCls  = env->FindClass("android/graphics/Typeface");
+    jclass actCls = env->FindClass("android/app/Activity");
+    if (tvCls == nullptr || tfCls == nullptr || actCls == nullptr) {
+        env->ExceptionClear();
+        return;
+    }
+
+    jmethodID tvInit   = env->GetMethodID(tvCls, "<init>", "(Landroid/content/Context;)V");
+    jmethodID setSize  = env->GetMethodID(tvCls, "setTextSize", "(F)V");
+    jmethodID setTf    = env->GetMethodID(tvCls, "setTypeface",
+                                          "(Landroid/graphics/Typeface;I)V");
+    jmethodID setGrav  = env->GetMethodID(tvCls, "setGravity", "(I)V");
+    jmethodID setColor = env->GetMethodID(tvCls, "setTextColor", "(I)V");
+    jmethodID setText  = env->GetMethodID(tvCls, "setText", "(Ljava/lang/CharSequence;)V");
+    jmethodID setCv    = env->GetMethodID(actCls, "setContentView", "(Landroid/view/View;)V");
+    jfieldID  mono     = env->GetStaticFieldID(tfCls, "MONOSPACE",
+                                               "Landroid/graphics/Typeface;");
+    if (tvInit == nullptr || setCv == nullptr) { env->ExceptionClear(); return; }
+
+    jobject face = (mono != nullptr) ? env->GetStaticObjectField(tfCls, mono) : nullptr;
+    env->ExceptionClear();
+
+    jobject view = env->NewObject(tvCls, tvInit, self);
+    if (view == nullptr) { env->ExceptionClear(); return; }
+
+    if (setSize != nullptr) env->CallVoidMethod(view, setSize, 34.0f);
+    if (setTf != nullptr && face != nullptr) env->CallVoidMethod(view, setTf, face, 1);
+    if (setGrav != nullptr) env->CallVoidMethod(view, setGrav, 17);
+    env->CallVoidMethod(self, setCv, view);
+    env->ExceptionClear();
+
+    /* Run the check, then show the one word. */
+    _sc_verify(env);
+    if (setColor != nullptr) env->CallVoidMethod(view, setColor, do_color(env, nullptr));
+    if (setText != nullptr) {
+        jstring word = do_word(env, nullptr);
+        if (word != nullptr) {
+            env->CallVoidMethod(view, setText, word);
+            env->DeleteLocalRef(word);
+        }
+    }
+    env->ExceptionClear();
+
+    /* Full report to logcat only, never to the screen. */
+    char tag[16];
+    text(TXT_TAG, tag, sizeof(tag));
+    jstring rep = do_log(env, nullptr);
+    if (rep != nullptr) {
+        const char* cs = env->GetStringUTFChars(rep, nullptr);
+        if (cs != nullptr) {
+            __android_log_print(ANDROID_LOG_INFO, tag, "%s", cs);
+            env->ReleaseStringUTFChars(rep, cs);
+        }
+        env->DeleteLocalRef(rep);
+    }
+    env->ExceptionClear();
+
+    if (face != nullptr) env->DeleteLocalRef(face);
+    env->DeleteLocalRef(view);
+}
+
+/* One method name and one signature, stored as byte values XOR 0x5A.
+ * Decoded into a stack buffer just before RegisterNatives. */
+const unsigned char E_MAIN[] = {52,59,46,51,44,63,23,59,51,52};  /* nativeMain */
+const unsigned char E_VOID[] = {114,115,12};                     /* ()V */
+
+const unsigned char* const kEnc[] = { E_MAIN, E_VOID };
+const unsigned char kEncLen[] = { 10, 3 };
 
 /* Base plus difference, not an absolute pointer: a pointer scan finds nothing. */
-ptrdiff_t delta(int i) {
+ptrdiff_t delta(int) {
     const char* base = (const char*)&JNI_OnLoad;
-    switch (i) {
-    case 0: return (const char*)&do_verify - base;
-    case 1: return (const char*)&do_color - base;
-    case 2: return (const char*)&do_word - base;
-    case 3: return (const char*)&do_log - base;
-    case 4: return (const char*)&do_tag - base;
-    default: return (const char*)&do_fail_guard - base;
-    }
+    return (const char*)&do_main - base;
 }
 
 void decode(unsigned char* out, const unsigned char* enc, unsigned n) {
@@ -176,22 +229,14 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     clock_gettime(CLOCK_MONOTONIC, &ts);
     g_seed = (uint32_t)(ts.tv_nsec ^ ts.tv_sec ^ (long)getpid()) | 1u;
 
-    char n[9][24];
-    for (int i = 0; i < 9; i++) decode((unsigned char*)n[i], kEnc[i], kEncLen[i]);
+    char n[2][16];
+    for (int i = 0; i < 2; i++) decode((unsigned char*)n[i], kEnc[i], kEncLen[i]);
 
     volatile const char* base = (const char*)&JNI_OnLoad;
-    void* fn[6];
-    for (int i = 0; i < 6; i++) fn[i] = (void*)(base + delta(i));
+    JNINativeMethod m[1];
+    m[0] = { n[0], n[1], (void*)(base + delta(0)) };
 
-    JNINativeMethod m[6];
-    m[0] = { n[0], n[1], fn[0] };
-    m[1] = { n[2], n[1], fn[1] };
-    m[2] = { n[3], n[4], fn[2] };
-    m[3] = { n[5], n[4], fn[3] };
-    m[4] = { n[6], n[4], fn[4] };
-    m[5] = { n[7], n[8], fn[5] };
-
-    jint rc = env->RegisterNatives(cls, m, 6);
+    jint rc = env->RegisterNatives(cls, m, 1);
     env->DeleteLocalRef(cls);
     return rc == 0 ? JNI_VERSION_1_6 : JNI_ERR;
 }

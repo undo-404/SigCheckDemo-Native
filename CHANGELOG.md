@@ -3,6 +3,20 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0]
+
+### dex2c: the whole screen moved into the library
+
+- `MainActivity.java` is now six lines of work: load the library, one native
+  call in `onCreate`. The class, `nativeMain`, `onCreate` and the loader name
+  are all that is left in the dex.
+- `libBeru.so` builds the `TextView`, sets the size, the mono typeface, the
+  centre gravity, calls `setContentView`, runs the check, sets the colour and
+  the word, and writes the logcat line. No UI code and no text stay in Java.
+- The native method table has one entry now, encoded as before.
+- Checked: `classes.dex` is 976 bytes and holds no app text. `libBeru.so`
+  (arm64) is 193,944 bytes.
+
 ## [1.2.7]
 
 ### New random keys, plus a ring of 50

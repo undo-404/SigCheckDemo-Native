@@ -17,7 +17,9 @@ BT="$SDK/build-tools/34.0.0"
 PLATFORM="$SDK/platforms/android-34/android.jar"
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
-OUTDIR="$HERE/../apk"
+OUTDIR="${OUTDIR:-$HERE/../apk}"
+APK_NAME="${APK_NAME:-SigCheckDemo.apk}"
+JAVA_DIR="${JAVA_DIR:-java}"
 mkdir -p "$OUTDIR"
 
 cd "$HERE"
@@ -103,7 +105,10 @@ CFLAGS=(-O2 -fPIC -g0 -std=c++17 -fvisibility=hidden -fvisibility-inlines-hidden
         -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections
         -fstack-protector-strong -fno-plt
         -DSC_EXPECTED_CERT_H='"cert_hash.h"' -Ibuild -Icpp)
-LDFLAGS=(-shared -fPIC -O0 -s -g0 
+# -static-libstdc++ puts the C++ runtime inside lib$LIBNAME.so. Without it the
+# library needs libc++_shared.so at run time, and the app crashes when that
+# file is missing.
+LDFLAGS=(-shared -fPIC -O0 -s -g0 -static-libstdc++
          -Wl,--gc-sections -Wl,--exclude-libs,ALL
          -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack -Wl,-z,separate-code
          -Wl,--build-id=none -Wl,-s -Wl,--version-script=cpp/exports.map)
@@ -127,8 +132,13 @@ for entry in aarch64-linux-android24:arm64-v8a \
   #    mixed boolean-arithmetic on every function.
   "$LLVM_BIN/llvm-link" "build/ir/demo_$ABI.bc" "build/ir/check_$ABI.bc" \
     -o "build/ir/merged_$ABI.bc"
-  "$LLVM_BIN/opt" -load-pass-plugin="$OBF_PLUGIN" -passes="$OBF_PASSES" \
-    -verify-each "build/ir/merged_$ABI.bc" -o "build/ir/obf_$ABI.bc"
+  #    Set OBF=0 for a plain build (used to compare against the obfuscated one).
+  if [ "${OBF:-1}" = "1" ]; then
+    "$LLVM_BIN/opt" -load-pass-plugin="$OBF_PLUGIN" -passes="$OBF_PASSES" \
+      -verify-each "build/ir/merged_$ABI.bc" -o "build/ir/obf_$ABI.bc"
+  else
+    cp "build/ir/merged_$ABI.bc" "build/ir/obf_$ABI.bc"
+  fi
 
   # c. Bitcode to the shared library, hardened and stripped.
   "$TOOLCHAIN/clang++" --target="$TRIPLE" -std=c++17 "${LDFLAGS[@]}" \
@@ -137,7 +147,7 @@ done
 
 # 3. Java classes and dex.
 javac -source 8 -target 8 -bootclasspath "$PLATFORM" -d build/classes \
-  java/com/example/sigcheckdemo/MainActivity.java
+  "$JAVA_DIR/com/example/sigcheckdemo/MainActivity.java"
 "$BT/d8" --min-api 24 --lib "$PLATFORM" --output build/dex \
   build/classes/com/example/sigcheckdemo/*.class
 
@@ -160,8 +170,8 @@ mv build/stage/app.apk build/unaligned.apk
 "$BT/zipalign" -f -p 4 build/unaligned.apk build/aligned.apk
 "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
   --min-sdk-version 24 \
-  --out "$OUTDIR/SigCheckDemo.apk" build/aligned.apk
+  --out "$OUTDIR/$APK_NAME" build/aligned.apk
 
 echo "--- verify:"
-"$BT/apksigner" verify --print-certs "$OUTDIR/SigCheckDemo.apk"
-echo "output: $OUTDIR/SigCheckDemo.apk"
+"$BT/apksigner" verify --print-certs "$OUTDIR/$APK_NAME"
+echo "output: $OUTDIR/$APK_NAME"

@@ -22,3 +22,6 @@ Thumbs.db
 
 # Chat upload area, not part of the source tree
 files/
+
+# Local build output folder
+out-ship/

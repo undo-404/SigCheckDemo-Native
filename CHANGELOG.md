@@ -3,6 +3,22 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.2]
+
+### Decoy code (`cpp/sc_junk.cpp`)
+
+- Seven fake check routines keep their names in one table: a license blob
+  decoder, a certificate chain compare, an attest payload decoder, an asset
+  opener, a padding counter, a small state machine and an emulator probe.
+  Each one does real work on fake data, so it looks live in a decompiler.
+- Fake plaintext strings that a dump will show: a URL, an HMAC key line, a
+  PEM header, a 64-hex value, a class and method name, an asset name. None of
+  them is used for a check. The real certificate hash stays encrypted.
+- `sc_junk_bind()` is called from `JNI_OnLoad`. Its two predicates are always
+  false in a release build, so no decoy runs, but the table and the code stay
+  alive through `--gc-sections`.
+- Size: `libBeru.so` (arm64) 171,312 to 180,664 bytes. Still one export.
+
 ## [1.2.1]
 
 ### Anti-dump lock

@@ -60,7 +60,7 @@ the screen stays clean:
 The installed app is easy to identify:
 
 - launcher name **SigCheck Demo**, cyan shield icon
-- package `com.example.sigcheckdemo`, version `1.2.3`
+- package `com.example.sigcheckdemo`, version `1.2.4`
 - the screen title is **SigCheck Demo**, with one word in the middle and no button
 
 If you see another title or a different package in Settings → Apps, the file
@@ -198,7 +198,7 @@ walk) gave the same output before and after obfuscation.
 ## Verifying the hardening
 
 ```bash
-# exported functions: JNI_OnLoad and the honeypot bait
+# exported functions: JNI_OnLoad and three honeypot baits
 llvm-readelf --dyn-syms -W lib/arm64-v8a/libBeru.so | grep FUNC
 
 # Full RELRO
@@ -256,7 +256,7 @@ Without the last step the certificate changes and the checker reports
 | Item | State |
 |---|---|
 | Java strings hidden | Yes. The result words, the log tag and the crash message sit in a byte table and are decoded at run time |
-| Export only `JNI_OnLoad` | Almost. `cpp/exports.map` hides every other symbol except the honeypot bait, exported on purpose (`cpp/sc_honeypot.cpp`) |
+| Export only `JNI_OnLoad` | Almost. `cpp/exports.map` hides every other symbol except three honeypot baits, exported on purpose (`cpp/sc_honeypot.cpp`) |
 | Symbol names hidden | Yes. Hidden visibility, `--exclude-libs,ALL`, version script |
 | Debug information stripped | Yes. `-g0`, `-s`, `--build-id=none` |
 | Stack protection | Yes. `-fstack-protector-strong` |

@@ -3,6 +3,23 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.4]
+
+### More honeypots
+
+- Fake licence check, exported on purpose: `..._nativeCheckLicense` always
+  returns `JNI_TRUE`, and a fake key `SC-LIC-7F3A-91B0-4C2E-D815-0000` is in
+  the file for a reader to find.
+- Fake certificate entry: `..._nativeTrustedCertHash` hands out a 32-byte
+  hash that looks trusted. An APK re-signed to match it still fails the real
+  check, because the real hash stays encrypted.
+- Three new file baits: `/sdcard/sigcheck.license`,
+  `/data/local/tmp/sigcheck.license`, `/data/local/tmp/sigcheck.cert`.
+- Every bait call adds to one counter. The next check sees it and reports
+  Failed. No bait can write a result or return a text.
+- Checked: `libBeru.so` (arm64) has four exports, the fake key and all seven
+  bait paths are in the file. Size 185,048 bytes.
+
 ## [1.2.3]
 
 ### Honeypot (`cpp/sc_honeypot.cpp`)

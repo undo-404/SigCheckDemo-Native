@@ -7,6 +7,8 @@ SC_1.0 {
         JNI_OnLoad;
         /* The honeypot is exported on purpose. See sc_honeypot.cpp. */
         Java_com_example_sigcheckdemo_MainActivity_nativeVerifyHoneypot;
+        Java_com_example_sigcheckdemo_MainActivity_nativeCheckLicense;
+        Java_com_example_sigcheckdemo_MainActivity_nativeTrustedCertHash;
     local:
         *;
 };

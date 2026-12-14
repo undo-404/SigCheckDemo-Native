@@ -3,6 +3,19 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.8]
+
+### Control-flow flattening covers more functions
+
+- Control-flow flattening (`cff` in `obf/Passes.cpp`) was already part of the
+  build. Small functions were skipped: the pass needed 3 basic blocks. The
+  limit is now 2, and the upper limit went from 300 to 600 blocks.
+- With the 1.1.8 code, 52 of the 67 defined functions in `libBeru.so` are
+  flattened into a state machine with an encrypted state. I counted the
+  `obf.dispatch` blocks in the linked bitcode.
+- A second `cff` round after `bcf` was tried and removed: it broke SSA
+  dominance, and the compiler rejected the module.
+
 ## [1.1.7]
 
 ### Use libc++_shared.so

@@ -188,7 +188,7 @@ struct CffPass : PassInfoMixin<CffPass> {
                     isa<IndirectBrInst>(I) || isa<ResumeInst>(I))
                     return PreservedAnalyses::all();
         }
-        if (count < 3 || count > 300) return PreservedAnalyses::all();
+        if (count < 2 || count > 600) return PreservedAnalyses::all();
 
         Module& M = *F.getParent();
         LLVMContext& C = F.getContext();

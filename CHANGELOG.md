@@ -3,6 +3,19 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.9]
+
+### No crash: Verified or Failed
+
+- A failed check no longer kills the process. `nativeFailGuard` is now empty,
+  and the watch thread records the result and stops instead of calling
+  `raise(SIGABRT)`.
+- The screen shows `Verified` in green when the certificate matches, and
+  `Failed` in red for every other result. The old words (`TAMPERED`,
+  `SUSPICIOUS`, `UNKNOWN`, `INVALID`) are gone.
+- The JNI method table is unchanged, so the Java file still loads and calls
+  the same six methods.
+
 ## [1.1.8]
 
 ### Control-flow flattening covers more functions

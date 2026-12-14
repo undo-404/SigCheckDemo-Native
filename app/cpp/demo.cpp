@@ -24,6 +24,7 @@
 
 /* Hidden in SignatureChecker.cpp; declared here, not in the public header. */
 extern "C" int _sc_get_native_state(void);
+extern "C" int _sc_get_last_result(void);
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM*, void*);
 
 /* Internal linkage: no symbol reaches the dynamic symbol table. */
@@ -80,10 +81,12 @@ jint do_verify(JNIEnv* env, jclass) {
 }
 
 jint do_color(JNIEnv*, jclass) {
+    g_result = _sc_get_last_result();
     return g_result == SC_VERIFY_VERIFIED ? 0xFF008000 : 0xFFC80000;
 }
 
 jstring do_word(JNIEnv* env, jclass) {
+    g_result = _sc_get_last_result();
     switch (g_result) {
     case SC_VERIFY_VERIFIED:   return make(env, TXT_VERIFIED);
     case SC_VERIFY_SUSPICIOUS: return make(env, TXT_SUSPICIOUS);
@@ -105,19 +108,9 @@ jstring do_log(JNIEnv* env, jclass) {
     return env->NewStringUTF(line);
 }
 
-/* The failure reaction lives here, not in Java: a patched Java file cannot
- * keep the app alive. The word shows first, the process dies 600 ms later. */
-void* fail_worker(void*) {
-    usleep(600 * 1000);
-    raise(SIGABRT);
-    _exit(1);
-    return nullptr;
-}
-
+/* No crash on a failed check: the screen shows the word, and nothing else
+ * happens. The method stays because Java calls it, but it does nothing. */
 void do_fail_guard(JNIEnv*, jclass) {
-    if (g_result == SC_VERIFY_VERIFIED) return;
-    pthread_t t;
-    if (pthread_create(&t, nullptr, fail_worker, nullptr) == 0) pthread_detach(t);
 }
 
 jstring do_tag(JNIEnv* env, jclass) { return make(env, TXT_TAG); }

@@ -9,7 +9,7 @@ import android.widget.TextView;
 
 /* One screen, one text view, no button.
  * The check runs by itself when the app opens.
- * A bad signature (or a bad runtime) crashes the app.
+ * The screen shows Verified or Failed. The app does not crash.
  *
  * No text and no result logic is left in the dex: the native library returns
  * the word, the colour, the log line and the crash message.
@@ -45,8 +45,8 @@ public class MainActivity extends Activity {
         /* Full report goes to logcat only, never to the screen. */
         Log.i(nativeTag(), nativeLog());
 
-        /* On a bad result the native library kills the process 600 ms from
-         * now. Java makes no decision, so editing this file changes nothing. */
+        /* Kept for the native method table. It does nothing now: a failed
+         * check only changes the word, it does not kill the process. */
         nativeFailGuard();
     }
 }

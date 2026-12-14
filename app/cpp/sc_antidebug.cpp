@@ -126,12 +126,13 @@ static void* sc_mon_worker(void*) {
         if (!bad && sc_antidebug_flags() != 0) bad = true;
         if (!bad && !sc_self_text_intact()) bad = true;
 
+        /* No crash: record the failed result and stop the watch. The next
+         * verify run starts the watch again. */
         if (bad) {
             or_flags(SC_FLAG_WATCHDOG_TRIGGERED);
             set_result(SC_VERIFY_TAMPERED);
-            usleep(150 * 1000);
-            raise(SIGABRT);
-            _exit(1);
+            __atomic_store_n(&g_monitor_on, false, __ATOMIC_RELEASE);
+            return nullptr;
         }
     }
     return nullptr;

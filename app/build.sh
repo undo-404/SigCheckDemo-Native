@@ -113,7 +113,7 @@ def block(key, nonce, counter=0):
         out += ((x[i] + st[i]) & 0xFFFFFFFF).to_bytes(4, 'little')
     return out
 
-STRINGS = ["VERIFIED", "SUSPICIOUS", "TAMPERED", "UNKNOWN", "INVALID",
+STRINGS = ["Verified", "Failed", "Failed", "Failed", "Failed",
            "signature check failed", "SigCheckDemo", "r=", " f=0x", " n="]
 
 KEY = bytes([0x8b,0x21,0x5e,0xc4,0x07,0x9a,0xf3,0x6d,0x12,0xee,0x34,0x77,0xb0,0x4c,0x95,0x28,

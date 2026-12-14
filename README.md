@@ -42,10 +42,10 @@ word only:
 
 | Screen | Meaning |
 |---|---|
-| `VERIFIED` (green) | The certificate hash matched. The app stays open |
-| `SUSPICIOUS` (red) | A soft indicator was set. The app crashes after 0.6 s |
-| `TAMPERED` (red) | Certificate mismatch, replaced APK, hook or failed canary. The app crashes |
-| `UNKNOWN` (red) | The check did not run. The app crashes |
+| `Verified` (green) | The certificate hash matched |
+| `Failed` (red) | Any failed check: soft indicator, certificate mismatch, replaced APK, hook or failed canary |
+
+The app does not crash on a failed check. It shows `Failed` and stays open.
 
 The flags and the `native APK read` value go to logcat, tag `SigCheckDemo`, so
 the screen stays clean:
@@ -60,7 +60,7 @@ the screen stays clean:
 The installed app is easy to identify:
 
 - launcher name **SigCheck Demo**, cyan shield icon
-- package `com.example.sigcheckdemo`, version `1.1.8`
+- package `com.example.sigcheckdemo`, version `1.1.9`
 - the screen title is **SigCheck Demo**, with one word in the middle and no button
 
 If you see another title or a different package in Settings → Apps, the file
@@ -214,8 +214,8 @@ unzip -p apk/SigCheckDemo.apk classes.dex | strings | grep -E 'VERIFIED|TAMPERED
 2. Sign it again with a different key.
 3. Install the copy and open it.
 
-The native parser reads the new certificate, the hash does not match, the
-screen shows `TAMPERED`, and the app crashes. Logcat shows
+The native parser reads the new certificate, the hash does not match, and the
+screen shows `Failed`. The app stays open. Logcat shows
 `CERTIFICATE_MISMATCH` and `NATIVE_SIG_FAIL`.
 
 ## dex2c variant

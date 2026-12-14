@@ -3,6 +3,25 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.5]
+
+### Split code, live watch and crash line
+
+- `SignatureChecker.cpp` (2,100 lines) is split into nine small files with one
+  internal header: `sc_text`, `sc_platform`, `sc_sha256`, `sc_apk`, `sc_runtime`,
+  `sc_crypto`, `sc_antidebug`, `sc_crash` and the core file. Each file is
+  compiled to bitcode and linked, then the same obfuscation passes run.
+- New watch thread, from the ideas in `AntiTemper.cpp` and `ProtectV2.cpp`:
+  about every 1-2 s it checks `TracerPid`, the parent process name (gdb, lldb,
+  ida, frida, gdbserver) and a SHA-256 of our own code segment. A hit kills the
+  process, so a tool that attaches after start cannot read the library.
+- Crash report from `NativeCrashHandler.h`, reduced to one logcat line (tag
+  `SigCheckDemo`): signal, fault address, pc and its offset in `libBeru.so`.
+  No file is written and the app still dies.
+- Compile-time string obfuscation (`obfuscate.h`, @Qwanwin) hides the new
+  strings. Checked: `libBeru.so` still exports only `JNI_OnLoad`, needs only
+  `libm.so libdl.so libc.so`, and holds no readable check word or tool name.
+
 ## [1.1.4]
 
 ### Hardened against a library dump

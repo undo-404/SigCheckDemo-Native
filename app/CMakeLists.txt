@@ -11,7 +11,15 @@ set(SC_CERT_SHA256 "" CACHE STRING "Signing certificate SHA-256, 64 hex chars")
 # Produces libBeru.so. In Java: System.loadLibrary("Beru");
 add_library(Beru SHARED
         cpp/demo.cpp
-        cpp/SignatureChecker.cpp)
+        cpp/SignatureChecker.cpp
+        cpp/sc_text.cpp
+        cpp/sc_platform.cpp
+        cpp/sc_sha256.cpp
+        cpp/sc_apk.cpp
+        cpp/sc_runtime.cpp
+        cpp/sc_crypto.cpp
+        cpp/sc_antidebug.cpp
+        cpp/sc_crash.cpp)
 
 target_include_directories(Beru PRIVATE cpp)
 target_compile_options(Beru PRIVATE -O2 -g0 -fvisibility=hidden -fvisibility-inlines-hidden

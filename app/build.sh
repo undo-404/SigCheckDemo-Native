@@ -175,16 +175,19 @@ for entry in aarch64-linux-android24:arm64-v8a \
   ABI="${entry##*:}"
   echo "building lib for $ABI"
 
-  # a. C++ to LLVM bitcode.
-  "$TOOLCHAIN/clang++" --target="$TRIPLE" "${CFLAGS[@]}" -emit-llvm \
-    -c cpp/demo.cpp -o "build/ir/demo_$ABI.bc"
-  "$TOOLCHAIN/clang++" --target="$TRIPLE" "${CFLAGS[@]}" -emit-llvm \
-    -c cpp/SignatureChecker.cpp -o "build/ir/check_$ABI.bc"
+  # a. C++ to LLVM bitcode. The library is split into small .cpp files;
+  #    every file gets its own bitcode, then all are linked together.
+  BCS=()
+  for SRC in cpp/*.cpp; do
+    OBJ="build/ir/$(basename "$SRC" .cpp)_$ABI.bc"
+    "$TOOLCHAIN/clang++" --target="$TRIPLE" "${CFLAGS[@]}" -emit-llvm \
+      -c "$SRC" -o "$OBJ"
+    BCS+=("$OBJ")
+  done
 
   # b. Link, then obfuscate: control-flow flattening, bogus control flow and
   #    mixed boolean-arithmetic on every function.
-  "$LLVM_BIN/llvm-link" "build/ir/demo_$ABI.bc" "build/ir/check_$ABI.bc" \
-    -o "build/ir/merged_$ABI.bc"
+  "$LLVM_BIN/llvm-link" "${BCS[@]}" -o "build/ir/merged_$ABI.bc"
   #    Set OBF=0 for a plain build (used to compare against the obfuscated one).
   if [ "${OBF:-1}" = "1" ]; then
     "$LLVM_BIN/opt" -load-pass-plugin="$OBF_PLUGIN" -passes="$OBF_PASSES" \

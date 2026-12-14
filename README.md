@@ -60,7 +60,7 @@ the screen stays clean:
 The installed app is easy to identify:
 
 - launcher name **SigCheck Demo**, cyan shield icon
-- package `com.example.sigcheckdemo`, version `1.1.4`
+- package `com.example.sigcheckdemo`, version `1.1.5`
 - the screen title is **SigCheck Demo**, with one word in the middle and no button
 
 If you see another title or a different package in Settings → Apps, the file
@@ -106,7 +106,17 @@ that was installed is not this app.
 │   ├── res/mipmap-xxxhdpi/   app icon
 │   ├── cpp/
 │   │   ├── SignatureChecker.h
-│   │   ├── SignatureChecker.cpp
+│   │   ├── SignatureChecker.cpp  verify core: state, result, watchdog
+│   │   ├── sc_internal.h     shared internals of the split library
+│   │   ├── sc_text.cpp       encoded strings and the decoder
+│   │   ├── sc_platform.cpp   dlsym libc, raw syscalls, maps helpers
+│   │   ├── sc_sha256.cpp     own SHA-256, certificate hash checks
+│   │   ├── sc_apk.cpp        APK Signing Block parse, cert hashing
+│   │   ├── sc_runtime.cpp    /proc scan, Java hooks, root, spoof
+│   │   ├── sc_crypto.cpp     public crypto helpers (Android JCA)
+│   │   ├── sc_antidebug.cpp  tracer / debugger / code patch watch
+│   │   ├── sc_crash.cpp      one-line crash report in logcat
+│   │   ├── obfuscate.h       compile-time string obfuscator (@Qwanwin)
 │   │   ├── demo.cpp          JNI bridge (RegisterNatives in JNI_OnLoad)
 │   │   └── exports.map       exports JNI_OnLoad only
 │   ├── obf/Passes.cpp        LLVM passes: cff, bcf, mba

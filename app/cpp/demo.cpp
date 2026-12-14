@@ -2,12 +2,13 @@
  * Compile together with SignatureChecker.cpp into libBeru.so.
  *
  * All app text and the result logic live here, not in the dex (a dex2c style
- * move): Java asks for the word, the colour, the log line and the crash
- * message. The strings are stored masked and decoded on the stack.
+ * move). Java asks for the word, the colour, the log line and the guard.
  *
- * The Java methods are bound in JNI_OnLoad with RegisterNatives, so the
- * library exports one symbol only: JNI_OnLoad. There is no
- * Java_com_example_sigcheckdemo_MainActivity_* name for a hook tool to find.
+ * A static JNINativeMethod table gives a reverse engineer a clean list of
+ * names and function pointers. So the table is built on the stack at run
+ * time: the names are stored encoded, and the pointers are a base plus a
+ * small difference, computed from a volatile base. The library exports one
+ * symbol only: JNI_OnLoad.
  */
 #include <jni.h>
 #include <pthread.h>
@@ -15,6 +16,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "SignatureChecker.h"
@@ -22,6 +24,7 @@
 
 /* Hidden in SignatureChecker.cpp; declared here, not in the public header. */
 extern "C" int _sc_get_native_state(void);
+extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM*, void*);
 
 /* Internal linkage: no symbol reaches the dynamic symbol table. */
 namespace {
@@ -42,6 +45,9 @@ enum {
 
 volatile int g_result = SC_VERIFY_UNKNOWN;
 
+/* Filled at load time, so no text decode can be folded into constants. */
+volatile uint32_t g_seed = 0;
+
 /* Volatile reads keep the decoder opaque to the optimizer. Folding the table
  * at build time would put the readable words back into the library. */
 static volatile const unsigned char* const s_tab = SC_TEXT;
@@ -53,8 +59,10 @@ void text(int id, char* out, size_t cap) {
     unsigned off = SC_TEXT_OFF[id];
     unsigned len = SC_TEXT_LEN[id];
     if (len + 1 > cap) len = (unsigned)cap - 1;
+    volatile unsigned char s = (unsigned char)g_seed;
     for (unsigned i = 0; i < len; i++) {
-        out[i] = (char)(unsigned char)(s_tab[off + i] ^ s_key[i & 7] ^ SC_TEXT_XOR);
+        /* Same bit twice: the compiler cannot fold it, the value is unchanged. */
+        out[i] = (char)(unsigned char)((s_tab[off + i] ^ s_key[i & 7] ^ SC_TEXT_XOR ^ s) ^ s);
     }
     out[len] = 0;
 }
@@ -114,17 +122,41 @@ void do_fail_guard(JNIEnv*, jclass) {
 
 jstring do_tag(JNIEnv* env, jclass) { return make(env, TXT_TAG); }
 
+/* Method names, stored as byte values XOR 0x5A. Decoded into a stack buffer
+ * just before RegisterNatives, so the library holds no readable name. */
+const unsigned char E_VERIFY[]  = {52,59,46,51,44,63,12,63,40,51,60,35};
+const unsigned char E_RET_INT[] = {114,115,19};
+const unsigned char E_COLOR[]   = {52,59,46,51,44,63,25,53,54,53,40};
+const unsigned char E_WORD[]    = {52,59,46,51,44,63,13,53,40,62};
+const unsigned char E_RET_STR[] = {114,115,22,48,59,44,59,117,54,59,52,61,117,9,46,40,51,52,61,97};
+const unsigned char E_LOG[]     = {52,59,46,51,44,63,22,53,61};
+const unsigned char E_TAG[]     = {52,59,46,51,44,63,14,59,61};
+const unsigned char E_GUARD[]   = {52,59,46,51,44,63,28,59,51,54,29,47,59,40,62};
+const unsigned char E_RET_VOID[]= {114,115,12};
 
-/* Function pointers are taken here, not at the call site, so the calls from
- * JNI_OnLoad are indirect. */
-const JNINativeMethod kMethods[] = {
-    { const_cast<char*>("nativeVerify"), const_cast<char*>("()I"),  (void*)&do_verify },
-    { const_cast<char*>("nativeColor"),  const_cast<char*>("()I"),  (void*)&do_color  },
-    { const_cast<char*>("nativeWord"),   const_cast<char*>("()Ljava/lang/String;"), (void*)&do_word },
-    { const_cast<char*>("nativeLog"),    const_cast<char*>("()Ljava/lang/String;"), (void*)&do_log  },
-    { const_cast<char*>("nativeTag"),    const_cast<char*>("()Ljava/lang/String;"), (void*)&do_tag  },
-    { const_cast<char*>("nativeFailGuard"), const_cast<char*>("()V"), (void*)&do_fail_guard },
+const unsigned char* const kEnc[] = {
+    E_VERIFY, E_RET_INT, E_COLOR, E_WORD, E_RET_STR, E_LOG, E_TAG, E_GUARD, E_RET_VOID
 };
+const unsigned char kEncLen[] = {12, 3, 11, 10, 20, 9, 9, 15, 3};
+
+/* Base plus difference, not an absolute pointer: a pointer scan finds nothing. */
+ptrdiff_t delta(int i) {
+    const char* base = (const char*)&JNI_OnLoad;
+    switch (i) {
+    case 0: return (const char*)&do_verify - base;
+    case 1: return (const char*)&do_color - base;
+    case 2: return (const char*)&do_word - base;
+    case 3: return (const char*)&do_log - base;
+    case 4: return (const char*)&do_tag - base;
+    default: return (const char*)&do_fail_guard - base;
+    }
+}
+
+void decode(unsigned char* out, const unsigned char* enc, unsigned n) {
+    volatile unsigned char s = (unsigned char)g_seed;
+    for (unsigned i = 0; i < n; i++) out[i] = (unsigned char)((enc[i] ^ 0x5A ^ s) ^ s);
+    out[n] = 0;
+}
 
 }  // namespace
 
@@ -137,8 +169,27 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     if (cls == nullptr) {
         return JNI_ERR;
     }
-    jint rc = env->RegisterNatives(cls, kMethods,
-                                   (jint)(sizeof(kMethods) / sizeof(kMethods[0])));
+
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    g_seed = (uint32_t)(ts.tv_nsec ^ ts.tv_sec ^ (long)getpid()) | 1u;
+
+    char n[9][24];
+    for (int i = 0; i < 9; i++) decode((unsigned char*)n[i], kEnc[i], kEncLen[i]);
+
+    volatile const char* base = (const char*)&JNI_OnLoad;
+    void* fn[6];
+    for (int i = 0; i < 6; i++) fn[i] = (void*)(base + delta(i));
+
+    JNINativeMethod m[6];
+    m[0] = { n[0], n[1], fn[0] };
+    m[1] = { n[2], n[1], fn[1] };
+    m[2] = { n[3], n[4], fn[2] };
+    m[3] = { n[5], n[4], fn[3] };
+    m[4] = { n[6], n[4], fn[4] };
+    m[5] = { n[7], n[8], fn[5] };
+
+    jint rc = env->RegisterNatives(cls, m, 6);
     env->DeleteLocalRef(cls);
     return rc == 0 ? JNI_VERSION_1_6 : JNI_ERR;
 }

@@ -3,6 +3,21 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.4]
+
+### Hardened against a library dump
+
+- The `JNINativeMethod` table no longer sits in `.data.rel.ro`. It is built on
+  the stack at load time. The method names are stored as bytes XOR `0x5A` and
+  decoded just before `RegisterNatives`, and the function pointers are a
+  volatile base plus a small difference, so a pointer scan finds no list.
+- A runtime seed (clock plus pid) is set in `JNI_OnLoad`. The text decoder mixes
+  it in and takes it out again, so the optimizer can no longer fold the words
+  into plain literals. `strcpy(buf, "VERIFIED")` no longer appears.
+- Checked: `libBeru.so` now holds no `VERIFIED`, `TAMPERED`, `nativeVerify` or
+  `nativeWord` text. The words remain only in `classes.dex` as method names,
+  because Java must declare the native methods.
+
 ## [1.1.3]
 
 ### Fixed

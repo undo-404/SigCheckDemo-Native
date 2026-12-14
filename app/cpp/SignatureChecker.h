@@ -44,6 +44,7 @@ enum SCDetectionFlags {
     SC_FLAG_LIB_TAMPERED            = 1 << 25,
     SC_FLAG_APK_REPLACED            = 1 << 26,
     SC_FLAG_HOOK_THREAD             = 1 << 27,
+    SC_FLAG_HONEYPOT_TOUCHED        = 1 << 28,
 };
 
 __attribute__((visibility("hidden"))) int  _sc_verify(JNIEnv* env);

@@ -5,6 +5,8 @@
 SC_1.0 {
     global:
         JNI_OnLoad;
+        /* The honeypot is exported on purpose. See sc_honeypot.cpp. */
+        Java_com_example_sigcheckdemo_MainActivity_nativeVerifyHoneypot;
     local:
         *;
 };

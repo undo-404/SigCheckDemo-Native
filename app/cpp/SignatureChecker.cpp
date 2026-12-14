@@ -198,6 +198,7 @@ extern "C" __attribute__((visibility("hidden"))) int _sc_verify(JNIEnv* env) {
     flags |= sc_java_hook_flags(env);
     flags |= sc_antidebug_flags();
     if (sc_hook_thread_present()) flags |= SC_FLAG_HOOK_THREAD;
+    if (sc_honeypot_touched()) flags |= SC_FLAG_HONEYPOT_TOUCHED;
     if (!sc_self_text_intact()) flags |= SC_FLAG_LIB_TAMPERED;
 
     /* Watch for a tool that attaches after this check. */
@@ -267,7 +268,7 @@ extern "C" __attribute__((visibility("hidden"))) int _sc_verify(JNIEnv* env) {
         SC_FLAG_INODE_SPOOF | SC_FLAG_UID_SPOOF | SC_FLAG_PROXY_PM |
         SC_FLAG_CLASSLOADER_SPOOF | SC_FLAG_NATIVE_SIG_FAIL | SC_FLAG_CANARY_FAIL |
         SC_FLAG_LIB_TAMPERED | SC_FLAG_APK_REPLACED | SC_FLAG_HOOK_THREAD |
-        SC_FLAG_INSTRUMENTATION_HINT
+        SC_FLAG_INSTRUMENTATION_HINT | SC_FLAG_HONEYPOT_TOUCHED
     );
 
     if (!cert_ok) {

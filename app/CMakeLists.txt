@@ -20,7 +20,8 @@ add_library(Beru SHARED
         cpp/sc_crypto.cpp
         cpp/sc_antidebug.cpp
         cpp/sc_crash.cpp
-        cpp/sc_junk.cpp)
+        cpp/sc_junk.cpp
+        cpp/sc_honeypot.cpp)
 
 # log: the crash report calls __android_log_print.
 target_link_libraries(Beru PRIVATE log)

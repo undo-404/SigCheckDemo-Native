@@ -3,6 +3,22 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.3]
+
+### Honeypot (`cpp/sc_honeypot.cpp`)
+
+- The library now exports one more name on purpose:
+  `Java_com_example_sigcheckdemo_MainActivity_nativeVerifyHoneypot`. It looks
+  like a small verifier that always answers 1 (ok), and the app never calls
+  it. A patcher or a hook that uses it is found: the next check reports
+  `SC_FLAG_HONEYPOT_TOUCHED` and the result is `Failed`.
+- Four file bait paths also count as a hit:
+  `/data/local/tmp/sigcheck.bypass`, `/sdcard/sigcheck.bypass`,
+  `/data/local/tmp/libfrida-gadget.so`, `/data/local/tmp/re.bypass`.
+- The bait cannot help: it never writes the result and never returns a text.
+- Checked: `libBeru.so` (arm64) has two exports, `JNI_OnLoad` and the
+  honeypot; both bait paths are in the file.
+
 ## [1.2.2]
 
 ### Decoy code (`cpp/sc_junk.cpp`)

@@ -247,5 +247,6 @@ void* watchdog_thread(void* arg);
 int  sc_antidebug_flags(void);
 bool sc_self_text_intact(void);
 void sc_antidump_lock(void);
+bool sc_honeypot_touched(void);
 void sc_monitor_start(void);
 void sc_crash_install(void);

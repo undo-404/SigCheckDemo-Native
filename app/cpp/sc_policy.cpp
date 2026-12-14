@@ -50,7 +50,7 @@ __attribute__((noinline)) uint32_t pl_mix(uint32_t x) {
 
 /* Fake licence key and fake "trusted" certificate hash. A reader who finds
  * these and builds a key or an APK around them still fails the real check. */
-const char kLicKey[] = "LIC-7F3A-91B0-4C2E-D815-0042";
+const char kLicKey[] = "LIC-E58F-F243-C427-5CC7-32B3";
 const uint8_t kSignerRing[32] = {
     0x6b, 0x11, 0xe3, 0x0a, 0x94, 0x7d, 0x22, 0xf8, 0x45, 0xce, 0x03, 0x89,
     0xb7, 0x60, 0x1d, 0xd4, 0x2a, 0x71, 0xee, 0x0c, 0x58, 0x96, 0x3f, 0xa0,
@@ -101,15 +101,15 @@ Java_com_example_sigcheckdemo_MainActivity_nativeSignerDigest(JNIEnv* env,
 /* More fake keys. They look like the real material, and none of them is
  * used by a check. A reader who copies one gets nothing. */
 const char kBoxKey[] =
-    "AES-256-KEY=7c1f9e04b3a8526df0e1c7a9b4520d8e3f6a19c0d2b7e584a31c60f9d8b2e740";
-const char kAppKey[] = "AIzaSyBq3Kp9RtZ7mW2xV8nL4hJ6sD1fG0aYcEoQ";
+    "AES-256-KEY=f6bc924b38329cf601072bca568ed42339329a90dd73296bd3fa87993c7dc3a1";
+const char kAppKey[] = "AIzaSyByU2_wKcvTDq_LrGisAkloJDu6zd8e5o";
 const char kSession[] =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZWNveSIsImV4cCI6NDEwMjQ0NDgwMH0."
-    "ZmFrZS1zaWduYXR1cmUtZG8tbm90LXVzZQ";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+    "b8576bd708d574992df59867684c34f4bbdb3537";
 const char kModulus[] =
     "c8a41f0b93e27d5611fa0c84b3e6d92577ab0c31e48f6d29b7c05a13e94f8d2610be7f"
     "34a8c05d927be61f40c8a93d7e51b02f6c48a19d3e75b0c82f46a91d3e5b7c0a84";
-const char kAttestLine[] = "attest_key=v2-9f3c7b1e5a8d2046";
+const char kAttestLine[] = "attest_key=v3-b53f2d994e763235";
 
 /* Probe four: a fake token getter, looks like a server handshake. */
 extern "C" JNIEXPORT jstring JNICALL

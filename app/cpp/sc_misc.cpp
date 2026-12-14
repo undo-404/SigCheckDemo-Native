@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "sc_internal.h"
+#include "sc_ring.h"
 
 namespace {
 
@@ -22,10 +23,10 @@ volatile int g_misc_hits = 0;
 
 /* Fake material. The real values are encrypted in cert_hash.h. */
 const char kFakeUrl[] = "https://auth.licensegate.app/api/v2/attest?build=release";
-const char kFakeHmac[] = "client_hmac=4f2b7c19aa0d83e6b4715c9f0d2e77a4c8b19f3e";
+const char kFakeHmac[] = "client_hmac=3ed3e773ea43b99341a4df1ce057ee55983b4e1a";
 const char kFakePem[] = "-----BEGIN RSA PRIVATE KEY-----";
 const char kFakeSha[] =
-    "9d2a77e0b41c5f83a6ee01d7c4b2f91837ad5e6c0b93a4f8d1e27c6b5a089f34";
+    "7d7ddc5de11912bfe35a76c2d74495fdbf6006d434b40b4426e14f5762b1a04a";
 const char kFakeClass[] = "com/example/sigcheckdemo/NativeVerifierV3";
 const char kFakeMethod[] = "nativeVerifySignatureV3";
 const char kFakeAsset[] = "assets/attest_v2.bin";
@@ -145,6 +146,9 @@ struct MiscEntry {
     JunkFn fn;
 };
 
+/* Spare key material. The used array keeps the whole ring in the library. */
+__attribute__((used)) const char* const* const kRingKeep = &kKeyRing[0];
+
 const uint8_t kFakeCode[16] = { 0x9a, 0x12, 0x40, 0xcd, 0x7f, 0x01, 0x88, 0xe3,
                                 0x55, 0x2c, 0x91, 0x0d, 0x76, 0xb4, 0x3f, 0xc8 };
 
@@ -181,6 +185,11 @@ extern "C" __attribute__((visibility("hidden"), noinline)) void sc_misc_bind(voi
         g_misc_hits += vf_emulator_probe();
         g_misc_hits += vf_sig_padding(kFakeCertB);
         g_misc_hits += vf_asset_open(kFakePem);
+    }
+    /* Also never true: reads the spare key ring, so it stays in the file. */
+    if ((uintptr_t)kRingKeep == 0xdeadbeef) {
+        for (size_t i = 0; i < sizeof(kKeyRing) / sizeof(kKeyRing[0]); i++)
+            if (kKeyRing[i]) g_misc_hits += vf_asset_open(kKeyRing[i]);
     }
     if (g_misc_hits == 0x7ffffffe) g_misc_seed = mix(seed);
 }

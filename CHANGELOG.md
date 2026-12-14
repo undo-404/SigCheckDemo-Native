@@ -3,6 +3,20 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.7]
+
+### New random keys, plus a ring of 50
+
+- Every old spare key was replaced with a new random value: the HMAC line,
+  the 64-hex digest, the licence key (now `LIC-E58F-F243-C427-5CC7-32B3`),
+  the `AES-256-KEY=` line, the `AIza...` key, the JWT token, the 128-hex
+  modulus and the `attest_key=` line.
+- A new ring of 50 random 64-hex keys lives in `cpp/sc_ring.h`. One used
+  array keeps the whole ring in the file, so a reader has 50 more values to
+  try. None of them is read by a check.
+- Checked: `strings libBeru.so` shows exactly 50 64-hex values, and none of
+  the old keys. Size 194,200 bytes.
+
 ## [1.2.6]
 
 ### Neutral names, no hint words

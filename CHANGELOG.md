@@ -3,6 +3,21 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.5]
+
+### Four more fake native methods and five fake keys
+
+- New baits, exported on purpose: `..._nativeGetBuildToken` (hands out a fake
+  token), `..._nativeVerifyOffline` (always ok), `..._nativeLoadLicenseFile`
+  (accepts any path) and `..._nativeCheckRootV2` (always "clean").
+- Fake keys that a reader will try first: an `AES-256-KEY=` line, an
+  `AIza...` style key, a JWT-shaped token, a 128-hex RSA modulus and an
+  `SC_ATTEST_KEY=` line. None of them is used by a check.
+- Every bait call still adds to one counter, so the next check reports
+  Failed. No bait can write a result.
+- Checked: `libBeru.so` (arm64) has eight exports, three of the fake keys show
+  in `strings`. Size 189,928 bytes.
+
 ## [1.2.4]
 
 ### More honeypots

@@ -1,10 +1,14 @@
 /* sc_honeypot.cpp -- bait for a patcher.
  *
- * The library exports three names on purpose:
+ * The library exports seven names on purpose:
  *
  *   ..._nativeVerifyHoneypot    a verifier that always says "ok"
  *   ..._nativeCheckLicense      a licence check that always passes
  *   ..._nativeTrustedCertHash   a 32-byte "trusted" certificate hash
+ *   ..._nativeGetBuildToken     a fake server token
+ *   ..._nativeVerifyOffline     an offline verifier, always ok
+ *   ..._nativeLoadLicenseFile   accepts any licence file
+ *   ..._nativeCheckRootV2       a root check that says "clean"
  *
  * They read like the real path, so a tool that looks for an easier way in
  * finds them first and calls them, or hooks them. The real app never calls
@@ -92,6 +96,62 @@ Java_com_example_sigcheckdemo_MainActivity_nativeTrustedCertHash(JNIEnv* env,
     if (out == nullptr) return nullptr;
     env->SetByteArrayRegion(out, 0, 32, (const jbyte*)kHpTrustedCert);
     return out;
+}
+
+/* More fake keys. They look like the real material, and none of them is
+ * used by a check. A reader who copies one gets nothing. */
+const char kHpAesKey[] =
+    "AES-256-KEY=7c1f9e04b3a8526df0e1c7a9b4520d8e3f6a19c0d2b7e584a31c60f9d8b2e740";
+const char kHpGoogleKey[] = "AIzaSyB-DECOYSigCheckReleaseKeyNotReal00";
+const char kHpToken[] =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZWNveSIsImV4cCI6NDEwMjQ0NDgwMH0."
+    "ZmFrZS1zaWduYXR1cmUtZG8tbm90LXVzZQ";
+const char kHpRsaMod[] =
+    "c8a41f0b93e27d5611fa0c84b3e6d92577ab0c31e48f6d29b7c05a13e94f8d2610be7f"
+    "34a8c05d927be61f40c8a93d7e51b02f6c48a19d3e75b0c82f46a91d3e5b7c0a84";
+const char kHpAttest[] = "SC_ATTEST_KEY=attest-v2-9f3c7b1e5a8d2046";
+
+/* Bait four: a fake token getter, looks like a server handshake. */
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_example_sigcheckdemo_MainActivity_nativeGetBuildToken(JNIEnv* env, jclass) {
+    __atomic_add_fetch(&g_hp_calls, 1, __ATOMIC_ACQ_REL);
+    if (env == nullptr) return nullptr;
+    if (hp_hash_text(kHpAesKey) == 0x5f5f5f5fu) return nullptr;
+    return env->NewStringUTF(kHpToken);
+}
+
+/* Bait five: an offline verifier that always says ok. */
+extern "C" JNIEXPORT jint JNICALL
+Java_com_example_sigcheckdemo_MainActivity_nativeVerifyOffline(JNIEnv*, jclass) {
+    __atomic_add_fetch(&g_hp_calls, 1, __ATOMIC_ACQ_REL);
+    uint32_t h = hp_hash_text(kHpAttest) ^ hp_hash_text(kHpGoogleKey);
+    if (h == 0x5f5f5f5fu) return 0;
+    return 1;
+}
+
+/* Bait six: a licence file loader that accepts any path. */
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_example_sigcheckdemo_MainActivity_nativeLoadLicenseFile(JNIEnv* env,
+                                                                jclass, jstring path) {
+    __atomic_add_fetch(&g_hp_calls, 1, __ATOMIC_ACQ_REL);
+    if (env != nullptr && path != nullptr) {
+        const char* p = env->GetStringUTFChars(path, nullptr);
+        if (p != nullptr) {
+            (void)hp_hash_text(p);
+            env->ReleaseStringUTFChars(path, p);
+        }
+    }
+    if (hp_hash_text(kHpRsaMod) == 0x5f5f5f5fu) return JNI_FALSE;
+    return JNI_TRUE;
+}
+
+/* Bait seven: a root check that always reports "clean". */
+extern "C" JNIEXPORT jint JNICALL
+Java_com_example_sigcheckdemo_MainActivity_nativeCheckRootV2(JNIEnv*, jclass) {
+    __atomic_add_fetch(&g_hp_calls, 1, __ATOMIC_ACQ_REL);
+    uint32_t h = hp_hash_text(kHpRsaMod);
+    if ((h & 0xffffu) == 0xbeefu) return 1;
+    return 0;
 }
 
 /* True when someone used the bait. */

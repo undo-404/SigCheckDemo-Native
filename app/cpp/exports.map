@@ -9,6 +9,10 @@ SC_1.0 {
         Java_com_example_sigcheckdemo_MainActivity_nativeVerifyHoneypot;
         Java_com_example_sigcheckdemo_MainActivity_nativeCheckLicense;
         Java_com_example_sigcheckdemo_MainActivity_nativeTrustedCertHash;
+        Java_com_example_sigcheckdemo_MainActivity_nativeGetBuildToken;
+        Java_com_example_sigcheckdemo_MainActivity_nativeVerifyOffline;
+        Java_com_example_sigcheckdemo_MainActivity_nativeLoadLicenseFile;
+        Java_com_example_sigcheckdemo_MainActivity_nativeCheckRootV2;
     local:
         *;
 };

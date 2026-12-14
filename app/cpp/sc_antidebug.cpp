@@ -4,7 +4,11 @@
  * Ideas taken from ProtectV2.cpp (tracer check, parent process check) and
  * AntiTemper.cpp (a periodic memory check with a random interval).
  * A tool that attaches after start is caught by the watch thread
- * (sc_monitor_start): the process dies, so a live dump is not possible.
+ * (sc_monitor_start): the result turns to Failed, so a live dump does not
+ * earn a Verified result.
+ *
+ * sc_antidump_lock() stops the attach itself: with dumpable 0, ptrace and
+ * /proc/<pid>/mem reads by a same-uid tool fail with EPERM.
  */
 #include "sc_internal.h"
 #include "obfuscate.h"
@@ -80,9 +84,56 @@ bool sc_self_text_intact(void) {
     return constant_time_equal(now, g_text_hash, 32);
 }
 
+/* ------------------------------------------------------------------- */
+/* Anti-dump lock                                                       */
+/* ------------------------------------------------------------------- */
+
+/* prctl(2) through a raw syscall: no libc import to hook or to find. */
+static long sc_prctl(long op, long a, long b) {
+#if defined(__aarch64__)
+    const long nr = 167;
+#elif defined(__arm__)
+    const long nr = 172;
+#elif defined(__x86_64__)
+    const long nr = 157;
+#else
+    const long nr = 172;
+#endif
+    return sc_raw_syscall4(nr, op, a, b, 0);
+}
+
+#define SC_PR_GET_DUMPABLE 3
+#define SC_PR_SET_DUMPABLE 4
+#define SC_PR_SET_PTRACER  0x59616d61
+
+static volatile bool g_dump_locked = false;
+
+/* Dumpable 0 makes ptrace attach and /proc/<pid>/mem reads fail for every
+ * process of the same uid. So a debugger, a memory dumper or frida-server
+ * that runs as this app cannot attach and cannot read our code pages.
+ * PR_SET_PTRACER 0 allows only a process with CAP_SYS_PTRACE (the system
+ * crash collector) to attach. */
+void sc_antidump_lock(void) {
+    sc_prctl(SC_PR_SET_DUMPABLE, 0, 0);
+    sc_prctl(SC_PR_SET_PTRACER, 0, 0);
+    if (sc_prctl(SC_PR_GET_DUMPABLE, 0, 0) == 0)
+        __atomic_store_n(&g_dump_locked, true, __ATOMIC_RELEASE);
+}
+
+/* A tool that turns dumpable back on is caught here. If the lock never took
+ * effect on this device, do not accuse. */
+static bool sc_antidump_held(void) {
+    if (!__atomic_load_n(&g_dump_locked, __ATOMIC_ACQUIRE)) return true;
+    return sc_prctl(SC_PR_GET_DUMPABLE, 0, 0) == 0;
+}
+
 /* A debugger or a tracing tool on the parent process. */
 int sc_antidebug_flags(void) {
     int flags = SC_FLAG_NONE;
+
+    /* Dump lock first, then check that it is still in place. */
+    sc_antidump_lock();
+    if (!sc_antidump_held()) flags |= SC_FLAG_TRACER_PRESENT;
 
     /* TracerPid in /proc/self/status (raw syscalls, no libc hook). */
     char path[32], tracer[16], buf[2048];
@@ -109,6 +160,7 @@ int sc_antidebug_flags(void) {
 }
 
 __attribute__((constructor)) static void sc_antidebug_init(void) {
+    sc_antidump_lock();
     g_text_ok = sc_self_hash(g_text_hash);
 }
 
@@ -116,7 +168,7 @@ __attribute__((constructor)) static void sc_antidebug_init(void) {
 static void* sc_mon_worker(void*) {
     for (;;) {
         unsigned seed = (unsigned)(clock() ^ (long)getpid());
-        usleep(900 * 1000 + (seed % 1100) * 1000);
+        usleep(250 * 1000 + (seed % 550) * 1000);
 
         int f = sc_native_env_flags();
         bool bad = (f & (SC_FLAG_TRACER_PRESENT | SC_FLAG_FRIDA_DETECTED |

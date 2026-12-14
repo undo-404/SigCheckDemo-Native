@@ -60,7 +60,7 @@ the screen stays clean:
 The installed app is easy to identify:
 
 - launcher name **SigCheck Demo**, cyan shield icon
-- package `com.example.sigcheckdemo`, version `1.2.0`
+- package `com.example.sigcheckdemo`, version `1.2.1`
 - the screen title is **SigCheck Demo**, with one word in the middle and no button
 
 If you see another title or a different package in Settings → Apps, the file

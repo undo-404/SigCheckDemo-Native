@@ -3,6 +3,20 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.1]
+
+### Anti-dump lock
+
+- `sc_antidump_lock()` calls `prctl` by raw syscall (no libc import) and sets
+  dumpable 0 and `PR_SET_PTRACER` 0. A tool with the same uid cannot attach
+  with ptrace and cannot read `/proc/<pid>/mem`, so a live memory dump or a
+  debugger session on `libBeru.so` fails with EPERM.
+- The lock is set at library load, in `JNI_OnLoad` and again before each
+  check. If a tool turns dumpable back on, the check reports a tracer and the
+  result becomes `Failed`.
+- Checked: `libBeru.so` imports no `ptrace` and no `prctl` symbol, and the
+  prctl syscall number is in the code (26 sites in arm64).
+
 ## [1.2.0]
 
 ### Control-flow flattening on every function

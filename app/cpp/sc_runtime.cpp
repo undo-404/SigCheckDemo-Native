@@ -164,7 +164,9 @@ int sc_native_env_flags(void) {
         /* Our own .so must come from the installed app dir, not from tmp or
          * a deleted file. */
         if (self_base[0] && strstr(tmp, self_base)) {
-            if (!sc_has(tmp, sc_s_data_app, sizeof(sc_s_data_app)) ||
+            bool in_app = sc_has(tmp, sc_s_data_app, sizeof(sc_s_data_app)) ||
+                          sc_has(tmp, sc_s_expand, sizeof(sc_s_expand));
+            if (!in_app ||
                 sc_has(tmp, sc_s_deleted, sizeof(sc_s_deleted)) ||
                 sc_has(tmp, sc_s_tmp, sizeof(sc_s_tmp)) ||
                 sc_has(tmp, sc_s_dev, sizeof(sc_s_dev)))

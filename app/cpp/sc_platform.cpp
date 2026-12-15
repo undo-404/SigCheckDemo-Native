@@ -186,8 +186,11 @@ bool sc_apk_path_from_maps(char* out, size_t out_len) {
     SC_DEC(base_name, sc_s_base_apk);
     char app_dir[16];
     SC_DEC(app_dir, sc_s_data_app);
+    char expand_dir[16];
+    SC_DEC(expand_dir, sc_s_expand);
     const size_t base_len = strlen(base_name);
     const size_t app_len = strlen(app_dir);
+    const size_t expand_len = strlen(expand_dir);
 
     bool found = false;
     for (int pass = 0; pass < 2 && !found; ++pass) {
@@ -211,15 +214,16 @@ bool sc_apk_path_from_maps(char* out, size_t out_len) {
                         memcpy(cand, path, plen);
                         cand[plen] = '\0';
                         bool has_ext = memcmp(cand + plen - 4, ext, 4) == 0;
-                        bool is_app = false;
-                        if (pass == 0) {
-                            is_app = plen >= base_len &&
-                                     strcmp(cand + plen - base_len, base_name) == 0;
-                        } else {
-                            is_app = plen >= app_len &&
-                                     memcmp(cand, app_dir, app_len) == 0;
-                        }
-                        if (has_ext && is_app && !strstr(cand, "!/")) {
+                        bool ends_base = plen >= base_len &&
+                                         strcmp(cand + plen - base_len, base_name) == 0;
+                        /* Installed data comes from /data/app/ or, on a
+                         * phone with adoptable storage, /mnt/expand/. */
+                        bool in_app = (plen >= app_len &&
+                                       memcmp(cand, app_dir, app_len) == 0) ||
+                                      (plen >= expand_len &&
+                                       memcmp(cand, expand_dir, expand_len) == 0);
+                        bool ok = (pass == 0) ? (ends_base && in_app) : in_app;
+                        if (has_ext && ok && !strstr(cand, "!/")) {
                             memcpy(out, cand, plen);
                             out[plen] = '\0';
                             found = true;

@@ -111,6 +111,7 @@ extern const uint8_t sc_s_task_dir[15];
 extern const uint8_t sc_s_libc[7];
 extern const uint8_t sc_s_libc6[9];
 extern const uint8_t sc_s_data_app[10];
+extern const uint8_t sc_s_expand[12];
 extern const uint8_t sc_s_tmp[16];
 extern const uint8_t sc_s_dev[5];
 extern const uint8_t sc_s_deleted[9];

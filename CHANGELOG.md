@@ -3,6 +3,20 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.2]
+
+### Hardened: other phone layouts cannot pick a wrong APK
+
+- `sc_apk_path_from_maps` now takes an APK only from the app data dirs:
+  `/data/app/` or, with adoptable storage, `/mnt/expand/`. Pass 0 needs a
+  path that ends in `/base.apk`; pass 1 takes another `.apk` in those dirs.
+  A system APK that is mapped in the process, even one named `base.apk`, is
+  never hashed. If no path is found, the Java certificate check decides.
+- The library location check (`SC_FLAG_LIB_TAMPERED`) also accepts a library
+  under `/mnt/expand/`, so an app installed on adoptable storage is not
+  accused. `/data/local/tmp/`, `/dev/`, `(deleted)` paths still fail.
+- Checked: `classes.dex` is 976 bytes, `libBeru.so` (arm64) is 193,872 bytes.
+
 ## [1.3.1]
 
 ### Fixed: false `Failed` on phones that map system overlay APKs

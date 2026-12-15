@@ -3,6 +3,20 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.1]
+
+### Fixed: false `Failed` on phones that map system overlay APKs
+
+- The APK path picker in `sc_apk_path_from_maps` could choose the wrong APK.
+  The test for `/base.apk` read past the end of the maps line, so an earlier
+  mmapped system APK matched (on ColorOS: `/system_ext/framework/oplus-framework-res.apk`).
+  The library then hashed that 4096-bit certificate instead of the app one and
+  the screen showed `Failed` (flag `0x20000`) on a clean install.
+- Each maps line is now copied on its own before any test runs. Pass 0 takes
+  only a path that ends in `/base.apk`. Pass 1 (fallback) takes only an `.apk`
+  under `/data/app/`.
+- Checked: `classes.dex` is 976 bytes, `libBeru.so` (arm64) is 198,544 bytes.
+
 ## [1.3.0]
 
 ### dex2c: the whole screen moved into the library

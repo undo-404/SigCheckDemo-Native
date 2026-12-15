@@ -182,6 +182,12 @@ bool sc_apk_path_from_maps(char* out, size_t out_len) {
 
     char ext[8];
     SC_DEC(ext, sc_s_apk_ext);
+    char base_name[16];
+    SC_DEC(base_name, sc_s_base_apk);
+    char app_dir[16];
+    SC_DEC(app_dir, sc_s_data_app);
+    const size_t base_len = strlen(base_name);
+    const size_t app_len = strlen(app_dir);
 
     bool found = false;
     for (int pass = 0; pass < 2 && !found; ++pass) {
@@ -198,14 +204,26 @@ bool sc_apk_path_from_maps(char* out, size_t out_len) {
             if (path && path[0] == '/') {
                 size_t plen = (size_t)(line + line_len - path);
                 if (plen > 4 && plen + 1 < out_len) {
-                    char tail[4];
-                    memcpy(tail, path + plen - 4, 4);
-                    bool has_ext = memcmp(tail, ext, 4) == 0;
-                    bool is_base = (pass == 0) ? sc_has(path, sc_s_base_apk, sizeof(sc_s_base_apk)) : true;
-                    if (has_ext && is_base && !strstr(path, "!/")) {
-                        memcpy(out, path, plen);
-                        out[plen] = '\0';
-                        found = true;
+                    /* Copy just this line's path, so no test can read into
+                     * the next line of the maps file. */
+                    char cand[256];
+                    if (plen < sizeof(cand)) {
+                        memcpy(cand, path, plen);
+                        cand[plen] = '\0';
+                        bool has_ext = memcmp(cand + plen - 4, ext, 4) == 0;
+                        bool is_app = false;
+                        if (pass == 0) {
+                            is_app = plen >= base_len &&
+                                     strcmp(cand + plen - base_len, base_name) == 0;
+                        } else {
+                            is_app = plen >= app_len &&
+                                     memcmp(cand, app_dir, app_len) == 0;
+                        }
+                        if (has_ext && is_app && !strstr(cand, "!/")) {
+                            memcpy(out, cand, plen);
+                            out[plen] = '\0';
+                            found = true;
+                        }
                     }
                 }
             }
